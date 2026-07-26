@@ -92,7 +92,7 @@ module Hyoki
       else
         indexes = @line.surface_indexes(@surface)
         source_length = @source_string.size
-        # add 0.01 to avoid divide-by-zero error
+        # Kludge: Add 0.01 to avoid divide-by-zero error
         index_proportions = indexes.map { |i| (i.to_f / source_length) + 0.01 }
         morpheme_index_proportion = (@index.to_f / @max_index) + 0.01
         index_candidates =

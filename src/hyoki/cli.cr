@@ -28,6 +28,8 @@ module Hyoki
         highlight: Highlight::Auto,
         excerpt_context_length: 5,
         sort_order: Document::SortOrder::Alphabetical,
+        # Note: CLI excludes ASCII-only items by default, considering
+        # typical usage scenario.
         exclude_ascii_only_items: true,
         pager: nil,
         mecab_dict_dir: nil,
