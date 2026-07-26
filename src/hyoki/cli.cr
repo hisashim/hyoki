@@ -56,6 +56,7 @@ module Hyoki
 
       parser = OptionParser.new do |o|
         o.summary_width = 24
+
         o.banner = <<-EOS
           Hyoki helps finding variants in Japanese text
 
@@ -64,6 +65,7 @@ module Hyoki
 
           Options:
           EOS
+
         o.on("--report-type=TYPE", <<-EOS.chomp) do |s|
           Choose report type
           (#{Document::ReportType.names.map(&.downcase).join("|")}) \
@@ -76,6 +78,7 @@ module Hyoki
             else                   raise "Invalid report type: #{s.inspect}"
             end
         end
+
         o.on("--report-format=FORMAT", <<-EOS.chomp) do |s|
           Choose report format
           (#{Document::ReportFormat.names.map(&.downcase).join("|")}) \
@@ -89,6 +92,7 @@ module Hyoki
             else                 raise "Invalid report format: #{s.inspect}"
             end
         end
+
         o.on("--highlight=WHEN", <<-EOS.chomp) do |s|
           Enable/disable excerpt highlighting
           (#{Highlight.names.map(&.downcase).join("|")}) \
@@ -102,6 +106,7 @@ module Hyoki
             else               raise "Invalid value for highlight: #{s.inspect}"
             end
         end
+
         o.on("--excerpt-context-length=N|N,M", <<-EOS.chomp) do |s|
           Set excerpt context length to N characters
           (or preceding N and succeeding M) \
@@ -118,6 +123,7 @@ module Hyoki
               raise "Invalid value for excerpt context length: #{ex.message}"
             end
         end
+
         o.on("--sort-order=HOW", <<-EOS.chomp) do |s|
           Specify how report items should be sorted
           (#{Document::SortOrder.names.map(&.downcase).join("|")}) \
@@ -130,6 +136,7 @@ module Hyoki
             else                     raise "Invalid value for sort_order: #{s.inspect}"
             end
         end
+
         o.on("--exclude-ascii-only-items=BOOL", <<-EOS.chomp) do |s|
           Exclude ASCII-only items in the output
           (true|false) (default: #{c.exclude_ascii_only_items})
@@ -141,12 +148,14 @@ module Hyoki
             else              raise "Invalid value for exclude_ascii_only_items: #{s.inspect}"
             end
         end
+
         o.on("--pager=PAGER", <<-EOS.chomp) do |s|
           Specify pager
           (default: #{c.pager.to_s.inspect}; falls back to $HYOKI_PAGER or $PAGER)
           EOS
           c.pager = s if s && !s.empty?
         end
+
         o.on("--mecab-dict-dir=DIR", <<-EOS.chomp) do |s|
           Specify MeCab dictionary directory
           (e.g. /var/lib/mecab/dic/ipadic-utf8)
@@ -158,7 +167,9 @@ module Hyoki
             else                                s
             end
         end
+
         o.on("--help", "Show help message") { c.show_help = true }
+
         o.on("--version", "Show version") { c.show_version = true }
       end
       parser.parse

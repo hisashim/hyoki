@@ -107,6 +107,7 @@ module Hyoki
             Document.yomi(lexical_form, yomi_parser)
           end
         end
+
       lexical_form_yomi_to_variants =
         morphemes_by_lexical_form_yomi.select do |_lfyomi, morphemes_of_same_lfyomi|
           morphemes_of_same_lfyomi.map do |m|
@@ -139,6 +140,7 @@ module Hyoki
           # group morphemes by surface expression
           m.surface
         end
+
       surface_to_heteronyms =
         morphemes_by_surface.select do |_surface, morphemes_of_same_surface|
           morphemes_of_same_surface.map(&.feature.yomi).uniq!.size >= 2
