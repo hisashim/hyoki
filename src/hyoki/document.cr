@@ -72,6 +72,18 @@ module Hyoki
 
     getter :lines
 
+    private def dictionary_form(morpheme)
+      surface = morpheme.surface
+      if ASCII_WORD_REGEX.match surface
+        # Kludge: For ASCII-only words, use surface as a substitute of
+        # lexical form.
+        # TODO: Acquire dictionary forms of foreign words somehow.
+        surface
+      else
+        morpheme.feature.lexical_form
+      end
+    end
+
     # Returns an associative list of yomi (of dictionary form) to
     # variants: words with same pronunciation and different spelling.
     def variants(lines, yomi_parser, sort_order, exclude_ascii_only_items) : ReportItems
@@ -98,14 +110,7 @@ module Hyoki
       lexical_form_yomi_to_variants =
         morphemes_by_lexical_form_yomi.select do |_lfyomi, morphemes_of_same_lfyomi|
           morphemes_of_same_lfyomi.map do |m|
-            surface = m.surface
-            if ASCII_WORD_REGEX.match surface
-              # Kludge: For ASCII-only words, use surface as a substitute of
-              # lexical form.
-              surface
-            else
-              m.feature.lexical_form
-            end
+            dictionary_form(m)
           end.uniq!.size >= 2
         end
 
@@ -263,34 +268,15 @@ module Hyoki
       case format
       in ReportFormat::Text
         items_to_text(items, excerpt_context_length, highlighter) do |morpheme|
-          surface = morpheme.surface
-          if ASCII_WORD_REGEX.match surface
-            # Kludge: For ASCII-only words, categorize subitems by surface as a
-            # substitute of its dictionary form.
-            # TODO: Acquire dictionary forms of foreign words somehow.
-            surface
-          else
-            # In general, categorize subitems by dictionary form.
-            morpheme.feature.lexical_form
-          end
+          dictionary_form(morpheme)
         end
       in ReportFormat::Markdown
         items_to_markdown(items, excerpt_context_length, highlighter) do |morpheme|
-          surface = morpheme.surface
-          if ASCII_WORD_REGEX.match surface
-            surface
-          else
-            morpheme.feature.lexical_form
-          end
+          dictionary_form(morpheme)
         end
       in ReportFormat::TSV
         items_to_tsv(items, excerpt_context_length, highlighter, header: header) do |morpheme|
-          surface = morpheme.surface
-          if ASCII_WORD_REGEX.match surface
-            surface
-          else
-            morpheme.feature.lexical_form
-          end
+          dictionary_form(morpheme)
         end
       end
     end
