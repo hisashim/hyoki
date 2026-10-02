@@ -144,13 +144,13 @@ lexical form yomi       source  line    character       lexical form    surface 
 $
 ```
 
-**Include/exclude ASCII-only words**: `--exclude-ascii-only-items` option controls whether ASCII-only items should be included in the output or not. This may help you when you are examining non-ASCII words within multilingual contents.
+**Exclude ASCII-only words**: The `--exclude-ascii-only-items` option controls whether ASCII-only items should be excluded from the output (`true` to exclude, `false` to include). You may find this useful when you are examining Japanese text that contains a substantial number of English words. Since Hyoki is primarily a tool for Japanese text, this option is set to `true` by default.
 
 ```
+$ echo 'UNIXとUnix。思考と試行。' | hyoki --exclude-ascii-only-items=true | grep '^\*'
+* シコウ: 思考 (1) | 試行 (1)
 $ echo 'UNIXとUnix。思考と試行。' | hyoki --exclude-ascii-only-items=false | grep '^\*'
 * unix: UNIX (1) | Unix (1)
-* シコウ: 思考 (1) | 試行 (1)
-$ echo 'UNIXとUnix。思考と試行。' | hyoki --exclude-ascii-only-items=true | grep '^\*'
 * シコウ: 思考 (1) | 試行 (1)
 $
 ```

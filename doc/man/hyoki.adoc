@@ -32,7 +32,7 @@ It shows words (morphemes) whose dictionary forms have the same yomi but have di
   Specify how report items should be sorted (default: alphabetical)
 
 --exclude-ascii-only-items=true|false::
-  Specify whether to exclude ASCII-only items in the output (default: false)
+  Specify whether to exclude ASCII-only items in the output (default: true)
 
 --pager=PAGER::
   Specify pager (default: "", falls back to $HYOKI_PAGER or $PAGER)

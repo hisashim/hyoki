@@ -40,7 +40,7 @@ Options:
                              (alphabetical|appearance) (default: alphabetical)
     --exclude-ascii-only-items=BOOL
                              Exclude ASCII-only items in the output
-                             (true|false) (default: false)
+                             (true|false) (default: true)
     --pager=PAGER            Specify pager
                              (default: ""; falls back to $HYOKI_PAGER or $PAGER)
     --mecab-dict-dir=DIR     Specify MeCab dictionary directory
@@ -144,13 +144,13 @@ lexical form yomi       source  line    character       lexical form    surface 
 $
 ```
 
-**ASCII文字からなる単語を出力しない**: `--exclude-ascii-only-items=true` オプションを使うと、ASCII文字だけからなる語を出力しなくなります。複数の言語が混在したテキストの中にある、非ASCIIな語句だけに注目している時に、役に立つかもしれません。
+**ASCII文字だけからなる語を出力しない**: `--exclude-ascii-only-items`オプションで、ASCII文字だけからなる語を出力から除外するかどうかを指定できます（`true`で除外、`false`で出力）。日本語のテキストの中にそれなりの分量の英単語が含まれるような状況では、このオプションが役立つかもしれません。Hyokiは主に日本語テキスト向けのツールなので、このオプションはデフォルトで`true`に設定されています。
 
 ```
+$ echo 'UNIXとUnix。思考と試行。' | hyoki --exclude-ascii-only-items=true | grep '^\*'
+* シコウ: 思考 (1) | 試行 (1)
 $ echo 'UNIXとUnix。思考と試行。' | hyoki --exclude-ascii-only-items=false | grep '^\*'
 * unix: UNIX (1) | Unix (1)
-* シコウ: 思考 (1) | 試行 (1)
-$ echo 'UNIXとUnix。思考と試行。' | hyoki --exclude-ascii-only-items=true | grep '^\*'
 * シコウ: 思考 (1) | 試行 (1)
 $
 ```
