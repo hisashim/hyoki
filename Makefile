@@ -13,10 +13,10 @@ all: check build doc
 check: formatcheck shardscheck spec versioncheck
 
 spec:
-	$(CRYSTAL) spec $(SPEC_OPTS) $@ | tee $@.log
+	$(CRYSTAL) spec $(SPEC_OPTS) $@
 
 %_spec: spec/%_spec.cr
-	$(CRYSTAL) spec $(SPEC_OPTS) $< | tee `basename --suffix=.cr $<`.log
+	$(CRYSTAL) spec $(SPEC_OPTS) $<
 
 formatcheck:
 	$(CRYSTAL) tool format --check src spec
@@ -51,7 +51,7 @@ install: bin/hyoki $(DOC)
 	cp bin/hyoki $(DESTDIR)$(PREFIX)/bin/
 
 mostlyclean:
-	rm -fr *.log bin/ doc/man/*.1 doc/*.md doc/*.html
+	rm -fr bin/ doc/man/*.1 doc/*.md doc/*.html
 
 clean: mostlyclean
 	rm -fr lib/
