@@ -262,6 +262,7 @@ module Hyoki
     end
 
     def report_variants(format, excerpt_context_length, sort_order, highlighter, header, exclude_ascii_only_items)
+      header ||= TSV_HEADER_VARIANTS
       items = variants(sort_order, exclude_ascii_only_items)
       case format
       in ReportFormat::Text
@@ -280,6 +281,7 @@ module Hyoki
     end
 
     def report_heteronyms(format, excerpt_context_length, sort_order, highlighter, header, exclude_ascii_only_items)
+      header ||= TSV_HEADER_HETERONYMS
       items = heteronyms(sort_order, exclude_ascii_only_items)
       case format
       in ReportFormat::Text
@@ -300,25 +302,10 @@ module Hyoki
     def report(type = ReportType::Variants, format = ReportFormat::Text,
                excerpt_context_length = 5, sort_order = SortOrder::Alphabetical,
                highlighter = nil, header = nil, exclude_ascii_only_items = false)
-      # FIXME: the application somehow slows down if we do not use
-      # conditionals (case..when) and unify invocations of the same methods
-      # (e.g. report_variants(format, excerpt_context_length, sort_order, highlighter, header))
       case type
       in ReportType::Variants
-        case format
-        in ReportFormat::Text
-        in ReportFormat::Markdown
-        in ReportFormat::TSV
-          header ||= TSV_HEADER_VARIANTS
-        end
         report_variants(format, excerpt_context_length, sort_order, highlighter, header, exclude_ascii_only_items)
       in ReportType::Heteronyms
-        case format
-        in ReportFormat::Text
-        in ReportFormat::Markdown
-        in ReportFormat::TSV
-          header ||= TSV_HEADER_HETERONYMS
-        end
         report_heteronyms(format, excerpt_context_length, sort_order, highlighter, header, exclude_ascii_only_items)
       end
     end
