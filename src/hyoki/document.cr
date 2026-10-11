@@ -86,9 +86,9 @@ module Hyoki
 
     # Returns an associative list of yomi (of dictionary form) to
     # variants: words with same pronunciation and different spelling.
-    def variants(lines, yomi_parser, sort_order, exclude_ascii_only_items) : ReportItems
+    def variants(sort_order, exclude_ascii_only_items) : ReportItems
       morphemes_by_lexical_form_yomi =
-        lines.flat_map(&.morphemes).group_by do |m|
+        @lines.flat_map(&.morphemes).group_by do |m|
           # Group morphemes by yomi of lexical form.
           #   * When surface and lexical form are the same, yomi of surface
           #     can be used as yomi of lexical form.
@@ -104,7 +104,7 @@ module Hyoki
           when ASCII_WORD_REGEX.match surface
             surface.downcase
           else
-            Document.yomi(lexical_form, yomi_parser)
+            Document.yomi(lexical_form, @yomi_parser)
           end
         end
 
@@ -134,9 +134,9 @@ module Hyoki
 
     # Returns an associative list of surface expression to heteronyms: words
     # with same spelling and different pronunciation.
-    def heteronyms(lines, sort_order, exclude_ascii_only_items) : ReportItems
+    def heteronyms(sort_order, exclude_ascii_only_items) : ReportItems
       morphemes_by_surface =
-        lines.flat_map(&.morphemes).group_by do |m|
+        @lines.flat_map(&.morphemes).group_by do |m|
           # group morphemes by surface expression
           m.surface
         end
@@ -266,7 +266,7 @@ module Hyoki
     end
 
     def report_variants(format, excerpt_context_length, sort_order, highlighter, header, exclude_ascii_only_items)
-      items = variants(@lines, @yomi_parser, sort_order, exclude_ascii_only_items)
+      items = variants(sort_order, exclude_ascii_only_items)
       case format
       in ReportFormat::Text
         items_to_text(items, excerpt_context_length, highlighter) do |morpheme|
@@ -284,7 +284,7 @@ module Hyoki
     end
 
     def report_heteronyms(format, excerpt_context_length, sort_order, highlighter, header, exclude_ascii_only_items)
-      items = heteronyms(@lines, sort_order, exclude_ascii_only_items)
+      items = heteronyms(sort_order, exclude_ascii_only_items)
       case format
       in ReportFormat::Text
         items_to_text(items, excerpt_context_length, highlighter) do |morpheme|
