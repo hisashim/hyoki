@@ -84,6 +84,15 @@ module Hyoki
       end
     end
 
+    private def sort_items(items, sort_order)
+      case sort_order
+      in SortOrder::Alphabetical
+        items.sort_by { |yomi_or_surface, _morphemes| yomi_or_surface }
+      in SortOrder::Appearance
+        items
+      end
+    end
+
     # Returns an associative list of yomi (of dictionary form) to
     # variants: words with same pronunciation and different spelling.
     def variants(sort_order, exclude_ascii_only_items) : ReportItems
@@ -122,14 +131,7 @@ module Hyoki
         end
       end
 
-      case sort_order
-      in SortOrder::Alphabetical
-        lexical_form_yomi_to_variants.to_a.sort_by do |lfyomi, _morphemes_of_same_lfyomi|
-          lfyomi
-        end
-      in SortOrder::Appearance
-        lexical_form_yomi_to_variants.to_a
-      end
+      sort_items(lexical_form_yomi_to_variants.to_a, sort_order)
     end
 
     # Returns an associative list of surface expression to heteronyms: words
@@ -153,14 +155,7 @@ module Hyoki
         end
       end
 
-      case sort_order
-      in SortOrder::Alphabetical
-        surface_to_heteronyms.to_a.sort_by do |surface, _morphemes_of_same_surface|
-          surface
-        end
-      in SortOrder::Appearance
-        surface_to_heteronyms.to_a
-      end
+      sort_items(surface_to_heteronyms.to_a, sort_order)
     end
 
     def excerpt(morpheme, context_length, highlighter : Highlighter? = nil)
