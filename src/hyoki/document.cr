@@ -17,9 +17,6 @@ module Hyoki
       ["surface", "source", "line", "character", "yomi", "surface",
        "excerpt"].join("\t")
 
-    alias ReportItem = Tuple(String, Array(Morpheme))
-    alias ReportItems = Array(ReportItem)
-
     # TODO: Remove these aliases once callers use Report::* directly.
     alias ReportType = Report::Type
     alias SortOrder = Report::SortOrder
@@ -79,23 +76,29 @@ module Hyoki
       end
     end
 
-    private def sort_items(items, sort_order)
+    private def build_items(morphemes_by_category, sort_order, &)
+      items =
+        morphemes_by_category.map do |category, morphemes|
+          occurrences = morphemes.map { |m| Report::Occurrence.new(m, yield m) }
+          Report::Item.new(category, occurrences)
+        end
+
       case sort_order
-      in SortOrder::Alphabetical
-        items.sort_by { |yomi_or_surface, _morphemes| yomi_or_surface }
-      in SortOrder::Appearance
-        items
+      in SortOrder::Alphabetical then items.sort_by(&.category)
+      in SortOrder::Appearance   then items
       end
     end
 
-    private def item_heading(category, subcategories)
-      "* #{category}: " +
-        subcategories.tally.map { |h, count| "#{h} (#{count})" }.join(" | ")
+    private def item_heading(item)
+      "* #{item.category}: " +
+        item.occurrences.map(&.subcategory).tally.map do |h, count|
+          "#{h} (#{count})"
+        end.join(" | ")
     end
 
-    # Returns an associative list of yomi (of dictionary form) to
-    # variants: words with same pronunciation and different spelling.
-    def variants(sort_order, exclude_ascii_only_items) : ReportItems
+    # Returns a report on variants: words with same pronunciation and
+    # different spelling, grouped by yomi of dictionary form.
+    def variants(sort_order, exclude_ascii_only_items) : Report
       morphemes_by_lexical_form_yomi =
         @lines.flat_map(&.morphemes).group_by do |m|
           # Group morphemes by yomi of lexical form.
@@ -131,12 +134,16 @@ module Hyoki
         end
       end
 
-      sort_items(lexical_form_yomi_to_variants.to_a, sort_order)
+      items =
+        build_items(lexical_form_yomi_to_variants, sort_order) do |m|
+          dictionary_form(m) # subcategories by lexical form
+        end
+      Report.new(Report::Type::Variants, items)
     end
 
-    # Returns an associative list of surface expression to heteronyms: words
-    # with same spelling and different pronunciation.
-    def heteronyms(sort_order, exclude_ascii_only_items) : ReportItems
+    # Returns a report on heteronyms: words with same spelling and different
+    # pronunciation, grouped by surface expression.
+    def heteronyms(sort_order, exclude_ascii_only_items) : Report
       morphemes_by_surface =
         @lines.flat_map(&.morphemes).group_by do |m|
           # group morphemes by surface expression
@@ -155,7 +162,11 @@ module Hyoki
         end
       end
 
-      sort_items(surface_to_heteronyms.to_a, sort_order)
+      items =
+        build_items(surface_to_heteronyms, sort_order) do |m|
+          m.feature.yomi # subcategorize by yomi
+        end
+      Report.new(Report::Type::Heteronyms, items)
     end
 
     def excerpt(morpheme, context_length, highlighter : Highlighter? = nil)
@@ -188,17 +199,17 @@ module Hyoki
       end
     end
 
-    def items_to_text(items, excerpt_context_length, highlighter, &)
+    def items_to_text(report, excerpt_context_length, highlighter)
       report_items =
-        items.map do |category, relevant_morphemes|
-          heading =
-            item_heading(category, relevant_morphemes.map { |m| yield m })
+        report.items.map do |item|
+          heading = item_heading(item)
           subitems =
-            relevant_morphemes.map do |m|
+            item.occurrences.map do |occurrence|
+              m = occurrence.morpheme
               source_name = m.line.source_name
               line_number = m.line.index + 1
               character_number = m.index_in_source_string + 1
-              subcategory = yield m
+              subcategory = occurrence.subcategory
               excerpt = excerpt(m, excerpt_context_length, highlighter)
               "  - " +
                 [source_name,
@@ -223,13 +234,13 @@ module Hyoki
       end
     end
 
-    def items_to_markdown(items, excerpt_context_length, highlighter, &)
+    def items_to_markdown(report, excerpt_context_length, highlighter)
       report_items =
-        items.map do |category, relevant_morphemes|
-          heading =
-            item_heading(category, relevant_morphemes.map { |m| yield m })
+        report.items.map do |item|
+          heading = item_heading(item)
           subitems =
-            relevant_morphemes.map do |m|
+            item.occurrences.map do |occurrence|
+              m = occurrence.morpheme
               source_name = m.line.source_name
               excerpt = excerpt(m, excerpt_context_length, highlighter)
               excerpt_md = "#{markup_as_markdown_inline_code(excerpt)}"
@@ -240,16 +251,17 @@ module Hyoki
       report_items.join("\n")
     end
 
-    def items_to_tsv(items, excerpt_context_length, highlighter, header, &)
+    def items_to_tsv(report, excerpt_context_length, highlighter, header)
       report_lines =
-        items.map do |category, relevant_morphemes|
-          relevant_morphemes.map do |m|
+        report.items.map do |item|
+          item.occurrences.map do |occurrence|
+            m = occurrence.morpheme
             source_name = m.line.source_name
             line_number = m.line.index + 1
             character_number = m.index_in_source_string + 1
-            subcategory = yield m
+            subcategory = occurrence.subcategory
             excerpt = excerpt(m, excerpt_context_length, highlighter)
-            [category, source_name, line_number, character_number, subcategory, m.surface, excerpt]
+            [item.category, source_name, line_number, character_number, subcategory, m.surface, excerpt]
               .map(&.to_s.gsub(TSV_ESCAPE_REGEX, TSV_ESCAPE)).join("\t")
           end
         end
@@ -258,39 +270,27 @@ module Hyoki
 
     def report_variants(format, excerpt_context_length, sort_order, highlighter, header, exclude_ascii_only_items)
       header ||= TSV_HEADER_VARIANTS
-      items = variants(sort_order, exclude_ascii_only_items)
+      report = variants(sort_order, exclude_ascii_only_items)
       case format
       in ReportFormat::Text
-        items_to_text(items, excerpt_context_length, highlighter) do |morpheme|
-          dictionary_form(morpheme)
-        end
+        items_to_text(report, excerpt_context_length, highlighter)
       in ReportFormat::Markdown
-        items_to_markdown(items, excerpt_context_length, highlighter) do |morpheme|
-          dictionary_form(morpheme)
-        end
+        items_to_markdown(report, excerpt_context_length, highlighter)
       in ReportFormat::TSV
-        items_to_tsv(items, excerpt_context_length, highlighter, header: header) do |morpheme|
-          dictionary_form(morpheme)
-        end
+        items_to_tsv(report, excerpt_context_length, highlighter, header: header)
       end
     end
 
     def report_heteronyms(format, excerpt_context_length, sort_order, highlighter, header, exclude_ascii_only_items)
       header ||= TSV_HEADER_HETERONYMS
-      items = heteronyms(sort_order, exclude_ascii_only_items)
+      report = heteronyms(sort_order, exclude_ascii_only_items)
       case format
       in ReportFormat::Text
-        items_to_text(items, excerpt_context_length, highlighter) do |morpheme|
-          morpheme.feature.yomi # categorize subitems by yomi
-        end
+        items_to_text(report, excerpt_context_length, highlighter)
       in ReportFormat::Markdown
-        items_to_markdown(items, excerpt_context_length, highlighter) do |morpheme|
-          morpheme.feature.yomi # categorize subitems by yomi
-        end
+        items_to_markdown(report, excerpt_context_length, highlighter)
       in ReportFormat::TSV
-        items_to_tsv(items, excerpt_context_length, highlighter, header: header) do |morpheme|
-          morpheme.feature.yomi # categorize subitems by yomi
-        end
+        items_to_tsv(report, excerpt_context_length, highlighter, header: header)
       end
     end
 
