@@ -93,6 +93,11 @@ module Hyoki
       end
     end
 
+    private def item_heading(category, subcategories)
+      "* #{category}: " +
+        subcategories.tally.map { |h, count| "#{h} (#{count})" }.join(" | ")
+    end
+
     # Returns an associative list of yomi (of dictionary form) to
     # variants: words with same pronunciation and different spelling.
     def variants(sort_order, exclude_ascii_only_items) : ReportItems
@@ -191,10 +196,8 @@ module Hyoki
     def items_to_text(items, excerpt_context_length, highlighter, &)
       report_items =
         items.map do |category, relevant_morphemes|
-          subcategories = relevant_morphemes.map { |m| yield m }
-          item_heading =
-            "* #{category}: " +
-              subcategories.tally.map { |h, count| "#{h} (#{count})" }.join(" | ")
+          heading =
+            item_heading(category, relevant_morphemes.map { |m| yield m })
           subitems =
             relevant_morphemes.map do |m|
               source_name = m.line.source_name
@@ -208,7 +211,7 @@ module Hyoki
                  subcategory,
                  excerpt].compact.join("\t")
             end
-          [item_heading, subitems.join("\n")].join("\n")
+          [heading, subitems.join("\n")].join("\n")
         end
       report_items.join("\n")
     end
@@ -228,10 +231,8 @@ module Hyoki
     def items_to_markdown(items, excerpt_context_length, highlighter, &)
       report_items =
         items.map do |category, relevant_morphemes|
-          subcategories = relevant_morphemes.map { |m| yield m }
-          item_heading =
-            "* #{category}: " +
-              subcategories.tally.map { |h, count| "#{h} (#{count})" }.join(" | ")
+          heading =
+            item_heading(category, relevant_morphemes.map { |m| yield m })
           subitems =
             relevant_morphemes.map do |m|
               source_name = m.line.source_name
@@ -239,7 +240,7 @@ module Hyoki
               excerpt_md = "#{markup_as_markdown_inline_code(excerpt)}"
               "  - " + [source_name, excerpt_md].compact.join(": ")
             end
-          [item_heading, subitems.join("\n")].join("\n")
+          [heading, subitems.join("\n")].join("\n")
         end
       report_items.join("\n")
     end
