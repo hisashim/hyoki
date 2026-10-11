@@ -1,5 +1,6 @@
 require "colorize"
 require "./document/line"
+require "./report"
 
 module Hyoki
   struct Document
@@ -19,20 +20,14 @@ module Hyoki
     alias ReportItem = Tuple(String, Array(Morpheme))
     alias ReportItems = Array(ReportItem)
 
-    enum ReportType
-      Variants
-      Heteronyms
-    end
+    # TODO: Remove these aliases once callers use Report::* directly.
+    alias ReportType = Report::Type
+    alias SortOrder = Report::SortOrder
 
     enum ReportFormat
       Text
       Markdown
       TSV
-    end
-
-    enum SortOrder
-      Alphabetical
-      Appearance
     end
 
     struct Highlighter
