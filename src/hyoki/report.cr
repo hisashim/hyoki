@@ -7,6 +7,22 @@ module Hyoki
     enum Type
       Variants
       Heteronyms
+
+      # Label for category (used in TSV header; see Item)
+      def category_label
+        case self
+        in Variants   then "lexical form yomi"
+        in Heteronyms then "surface"
+        end
+      end
+
+      # Label for subcategory (used in TSV header; see Occurrence)
+      def subcategory_label
+        case self
+        in Variants   then "lexical form"
+        in Heteronyms then "yomi"
+        end
+      end
     end
 
     enum SortOrder

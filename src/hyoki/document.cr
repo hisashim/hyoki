@@ -10,12 +10,6 @@ module Hyoki
       {"\n" => "\\n", "\t" => "\\t", "\r" => "\\r", "\\" => "\\\\"}
     TSV_ESCAPE_REGEX =
       Regex.new(TSV_ESCAPE.keys.map { |k| "(?:#{Regex.escape(k)})" }.join("|"))
-    TSV_HEADER_VARIANTS =
-      ["lexical form yomi", "source", "line", "character", "lexical form",
-       "surface", "excerpt"].join("\t")
-    TSV_HEADER_HETERONYMS =
-      ["surface", "source", "line", "character", "yomi", "surface",
-       "excerpt"].join("\t")
 
     # TODO: Remove these aliases once callers use Report::* directly.
     alias ReportType = Report::Type
@@ -251,7 +245,10 @@ module Hyoki
       report_items.join("\n")
     end
 
-    def items_to_tsv(report, excerpt_context_length, highlighter, header)
+    def items_to_tsv(report, excerpt_context_length, highlighter)
+      header =
+        [report.type.category_label, "source", "line", "character",
+         report.type.subcategory_label, "surface", "excerpt"].join("\t")
       report_lines =
         report.items.map do |item|
           item.occurrences.map do |occurrence|
@@ -268,40 +265,29 @@ module Hyoki
       [header, report_lines.flatten.join("\n")].join("\n")
     end
 
-    def report_variants(format, excerpt_context_length, sort_order, highlighter, header, exclude_ascii_only_items)
-      header ||= TSV_HEADER_VARIANTS
-      report = variants(sort_order, exclude_ascii_only_items)
+    def report(
+      type = ReportType::Variants,
+      format = ReportFormat::Text,
+      excerpt_context_length = 5,
+      sort_order = SortOrder::Alphabetical,
+      highlighter = nil,
+      exclude_ascii_only_items = false,
+    )
+      raw_report =
+        case type
+        in ReportType::Variants
+          variants(sort_order, exclude_ascii_only_items)
+        in ReportType::Heteronyms
+          heteronyms(sort_order, exclude_ascii_only_items)
+        end
+
       case format
       in ReportFormat::Text
-        items_to_text(report, excerpt_context_length, highlighter)
+        items_to_text(raw_report, excerpt_context_length, highlighter)
       in ReportFormat::Markdown
-        items_to_markdown(report, excerpt_context_length, highlighter)
+        items_to_markdown(raw_report, excerpt_context_length, highlighter)
       in ReportFormat::TSV
-        items_to_tsv(report, excerpt_context_length, highlighter, header: header)
-      end
-    end
-
-    def report_heteronyms(format, excerpt_context_length, sort_order, highlighter, header, exclude_ascii_only_items)
-      header ||= TSV_HEADER_HETERONYMS
-      report = heteronyms(sort_order, exclude_ascii_only_items)
-      case format
-      in ReportFormat::Text
-        items_to_text(report, excerpt_context_length, highlighter)
-      in ReportFormat::Markdown
-        items_to_markdown(report, excerpt_context_length, highlighter)
-      in ReportFormat::TSV
-        items_to_tsv(report, excerpt_context_length, highlighter, header: header)
-      end
-    end
-
-    def report(type = ReportType::Variants, format = ReportFormat::Text,
-               excerpt_context_length = 5, sort_order = SortOrder::Alphabetical,
-               highlighter = nil, header = nil, exclude_ascii_only_items = false)
-      case type
-      in ReportType::Variants
-        report_variants(format, excerpt_context_length, sort_order, highlighter, header, exclude_ascii_only_items)
-      in ReportType::Heteronyms
-        report_heteronyms(format, excerpt_context_length, sort_order, highlighter, header, exclude_ascii_only_items)
+        items_to_tsv(raw_report, excerpt_context_length, highlighter)
       end
     end
   end
