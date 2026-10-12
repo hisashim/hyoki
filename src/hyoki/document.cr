@@ -1,4 +1,3 @@
-require "colorize"
 require "./document/line"
 require "./report"
 
@@ -14,17 +13,12 @@ module Hyoki
     # TODO: Remove these aliases once callers use Report::* directly.
     alias ReportType = Report::Type
     alias SortOrder = Report::SortOrder
+    alias Highlighter = Report::Highlighter
 
     enum ReportFormat
       Text
       Markdown
       TSV
-    end
-
-    struct Highlighter
-      def apply(str : String)
-        str.colorize.toggle(true).bold.underline.reverse
-      end
     end
 
     @lines : Array(Line)

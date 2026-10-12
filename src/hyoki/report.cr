@@ -1,4 +1,5 @@
 require "./morpheme"
+require "./report/highlighter"
 
 module Hyoki
   # Result of analyzing a document: a list of items, each of which groups
