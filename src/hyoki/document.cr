@@ -157,57 +157,9 @@ module Hyoki
       Report.new(Report::Type::Heteronyms, items)
     end
 
+    # TODO: Remove this once all callers use Report::Formatter#excerpt.
     def excerpt(morpheme, context_length, highlighter : Highlighter? = nil)
-      surface = morpheme.surface
-      index = morpheme.index_in_source_string
-      line_body = morpheme.line.body
-      context_length_before, context_length_after =
-        case context_length
-        in Int32               then {context_length, context_length}
-        in Tuple(Int32, Int32) then context_length
-        end
-      leftmost = index - context_length_before
-
-      if highlighter
-        prefix =
-          if leftmost.negative?
-            line_body[0, index]
-          else
-            line_body[leftmost, context_length_before]
-          end
-        body = surface
-        suffix = line_body[(index + body.size), context_length_after]
-        "#{prefix}#{highlighter.apply(body)}#{suffix}"
-      else
-        if leftmost.negative?
-          line_body[0, (index + surface.size + context_length_after)]
-        else
-          line_body[leftmost, (context_length_before + surface.size + context_length_after)]
-        end
-      end
-    end
-
-    def items_to_text(report, excerpt_context_length, highlighter)
-      report_items =
-        report.items.map do |item|
-          heading = item_heading(item)
-          subitems =
-            item.occurrences.map do |occurrence|
-              m = occurrence.morpheme
-              source_name = m.line.source_name
-              line_number = m.line.index + 1
-              character_number = m.index_in_source_string + 1
-              subcategory = occurrence.subcategory
-              excerpt = excerpt(m, excerpt_context_length, highlighter)
-              "  - " +
-                [source_name,
-                 "L#{line_number}, C#{character_number}",
-                 subcategory,
-                 excerpt].compact.join("\t")
-            end
-          [heading, subitems.join("\n")].join("\n")
-        end
-      report_items.join("\n")
+      Report::TextFormatter.new(context_length, highlighter).excerpt(morpheme)
     end
 
     def markup_as_markdown_inline_code(string)
@@ -277,7 +229,7 @@ module Hyoki
 
       case format
       in ReportFormat::Text
-        items_to_text(raw_report, excerpt_context_length, highlighter)
+        Report::TextFormatter.new(excerpt_context_length, highlighter).format(raw_report)
       in ReportFormat::Markdown
         items_to_markdown(raw_report, excerpt_context_length, highlighter)
       in ReportFormat::TSV

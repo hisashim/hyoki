@@ -1,9 +1,10 @@
 require "./morpheme"
-require "./report/highlighter"
+require "./report/text_formatter"
 
 module Hyoki
   # Result of analyzing a document: a list of items, each of which groups
-  # morphemes under a category.
+  # morphemes under a category. How it is rendered as text depends on
+  # formatters.
   struct Report
     enum Type
       Variants
