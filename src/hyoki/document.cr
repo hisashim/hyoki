@@ -77,13 +77,6 @@ module Hyoki
       end
     end
 
-    private def item_heading(item)
-      "* #{item.category}: " +
-        item.occurrences.map(&.subcategory).tally.map do |h, count|
-          "#{h} (#{count})"
-        end.join(" | ")
-    end
-
     # Returns a report on variants: words with same pronunciation and
     # different spelling, grouped by yomi of dictionary form.
     def variants(sort_order, exclude_ascii_only_items) : Report
@@ -162,35 +155,6 @@ module Hyoki
       Report::TextFormatter.new(context_length, highlighter).excerpt(morpheme)
     end
 
-    def markup_as_markdown_inline_code(string)
-      if string.match(/`/)
-        if string.starts_with?("`") || string.ends_with?("`")
-          "`` #{string} ``"
-        else
-          "``#{string}``"
-        end
-      else
-        "`#{string}`"
-      end
-    end
-
-    def items_to_markdown(report, excerpt_context_length, highlighter)
-      report_items =
-        report.items.map do |item|
-          heading = item_heading(item)
-          subitems =
-            item.occurrences.map do |occurrence|
-              m = occurrence.morpheme
-              source_name = m.line.source_name
-              excerpt = excerpt(m, excerpt_context_length, highlighter)
-              excerpt_md = "#{markup_as_markdown_inline_code(excerpt)}"
-              "  - " + [source_name, excerpt_md].compact.join(": ")
-            end
-          [heading, subitems.join("\n")].join("\n")
-        end
-      report_items.join("\n")
-    end
-
     def items_to_tsv(report, excerpt_context_length, highlighter)
       header =
         [report.type.category_label, "source", "line", "character",
@@ -231,7 +195,7 @@ module Hyoki
       in ReportFormat::Text
         Report::TextFormatter.new(excerpt_context_length, highlighter).format(raw_report)
       in ReportFormat::Markdown
-        items_to_markdown(raw_report, excerpt_context_length, highlighter)
+        Report::MarkdownFormatter.new(excerpt_context_length, highlighter).format(raw_report)
       in ReportFormat::TSV
         items_to_tsv(raw_report, excerpt_context_length, highlighter)
       end
