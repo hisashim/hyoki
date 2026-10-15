@@ -7,11 +7,11 @@ module Hyoki
     end
 
     record Config,
-      report_type : Document::ReportType,
-      report_format : Document::ReportFormat,
+      report_type : Report::Type,
+      report_format : Report::Format,
       highlight : Highlight,
       excerpt_context_length : Int32 | Tuple(Int32, Int32),
-      sort_order : Document::SortOrder,
+      sort_order : Report::SortOrder,
       exclude_ascii_only_items : Bool,
       pager : String?,
       mecab_dict_dir : String?,
@@ -23,11 +23,11 @@ module Hyoki
 
     DEFAULT_CONFIG =
       Config.new(
-        report_type: Document::ReportType::Variants,
-        report_format: Document::ReportFormat::Text,
+        report_type: Report::Type::Variants,
+        report_format: Report::Format::Text,
         highlight: Highlight::Auto,
         excerpt_context_length: 5,
-        sort_order: Document::SortOrder::Alphabetical,
+        sort_order: Report::SortOrder::Alphabetical,
         # Note: CLI excludes ASCII-only items by default, considering
         # typical usage scenario.
         exclude_ascii_only_items: true,
@@ -68,27 +68,27 @@ module Hyoki
 
         o.on("--report-type=TYPE", <<-EOS.chomp) do |s|
           Choose report type
-          (#{Document::ReportType.names.map(&.downcase).join("|")}) \
+          (#{Report::Type.names.map(&.downcase).join("|")}) \
           (default: #{c.report_type.to_s.downcase})
           EOS
           c.report_type =
             case s
-            when "variants"   then Document::ReportType::Variants
-            when "heteronyms" then Document::ReportType::Heteronyms
+            when "variants"   then Report::Type::Variants
+            when "heteronyms" then Report::Type::Heteronyms
             else                   raise "Invalid report type: #{s.inspect}"
             end
         end
 
         o.on("--report-format=FORMAT", <<-EOS.chomp) do |s|
           Choose report format
-          (#{Document::ReportFormat.names.map(&.downcase).join("|")}) \
+          (#{Report::Format.names.map(&.downcase).join("|")}) \
           (default: #{c.report_format.to_s.downcase})
           EOS
           c.report_format =
             case s
-            when "text"     then Document::ReportFormat::Text
-            when "markdown" then Document::ReportFormat::Markdown
-            when "tsv"      then Document::ReportFormat::TSV
+            when "text"     then Report::Format::Text
+            when "markdown" then Report::Format::Markdown
+            when "tsv"      then Report::Format::TSV
             else                 raise "Invalid report format: #{s.inspect}"
             end
         end
@@ -126,13 +126,13 @@ module Hyoki
 
         o.on("--sort-order=HOW", <<-EOS.chomp) do |s|
           Specify how report items should be sorted
-          (#{Document::SortOrder.names.map(&.downcase).join("|")}) \
+          (#{Report::SortOrder.names.map(&.downcase).join("|")}) \
           (default: #{c.sort_order.to_s.downcase})
           EOS
           c.sort_order =
             case s
-            when "alphabetical" then Document::SortOrder::Alphabetical
-            when "appearance"   then Document::SortOrder::Appearance
+            when "alphabetical" then Report::SortOrder::Alphabetical
+            when "appearance"   then Report::SortOrder::Appearance
             else                     raise "Invalid value for sort_order: #{s.inspect}"
             end
         end
@@ -186,8 +186,8 @@ module Hyoki
 
       highlighter =
         case c.highlight
-        in Highlight::Auto   then STDOUT.tty? ? Document::Highlighter.new : nil
-        in Highlight::Always then Document::Highlighter.new
+        in Highlight::Auto   then STDOUT.tty? ? Report::Highlighter.new : nil
+        in Highlight::Always then Report::Highlighter.new
         in Highlight::Never  then nil
         end
 
