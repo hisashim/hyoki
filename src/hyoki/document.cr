@@ -7,14 +7,9 @@ module Hyoki
 
     # TODO: Remove these aliases once callers use Report::* directly.
     alias ReportType = Report::Type
+    alias ReportFormat = Report::Format
     alias SortOrder = Report::SortOrder
     alias Highlighter = Report::Highlighter
-
-    enum ReportFormat
-      Text
-      Markdown
-      TSV
-    end
 
     @lines : Array(Line)
     @parser : Fucoidan::Fucoidan
@@ -166,14 +161,7 @@ module Hyoki
           heteronyms(sort_order, exclude_ascii_only_items)
         end
 
-      case format
-      in ReportFormat::Text
-        Report::TextFormatter.new(excerpt_context_length, highlighter).format(raw_report)
-      in ReportFormat::Markdown
-        Report::MarkdownFormatter.new(excerpt_context_length, highlighter).format(raw_report)
-      in ReportFormat::TSV
-        Report::TSVFormatter.new(excerpt_context_length, highlighter).format(raw_report)
-      end
+      format.formatter(excerpt_context_length, highlighter).format(raw_report)
     end
   end
 end
