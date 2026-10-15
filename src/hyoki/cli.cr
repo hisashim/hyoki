@@ -41,13 +41,13 @@ module Hyoki
       STDOUT.tty? ? puts(string) : print(string)
     end
 
-    def self.puts_or_write_to_pager(report, pager)
+    def self.puts_or_write_to_pager(string, pager)
       if STDOUT.tty? && pager && !pager.empty?
         cmd, *args = pager.split
         Process.run(cmd, args,
-          input: IO::Memory.new(report), output: STDOUT, error: STDERR)
+          input: IO::Memory.new(string), output: STDOUT, error: STDERR)
       else
-        puts report
+        puts string
       end
     end
 
