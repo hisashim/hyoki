@@ -3,12 +3,7 @@ require "./report"
 
 module Hyoki
   struct Document
-    ASCII_WORD_REGEX =
-      /\A[[:ascii:]]+\z/
-    TSV_ESCAPE =
-      {"\n" => "\\n", "\t" => "\\t", "\r" => "\\r", "\\" => "\\\\"}
-    TSV_ESCAPE_REGEX =
-      Regex.new(TSV_ESCAPE.keys.map { |k| "(?:#{Regex.escape(k)})" }.join("|"))
+    ASCII_WORD_REGEX = /\A[[:ascii:]]+\z/
 
     # TODO: Remove these aliases once callers use Report::* directly.
     alias ReportType = Report::Type
@@ -155,26 +150,6 @@ module Hyoki
       Report::TextFormatter.new(context_length, highlighter).excerpt(morpheme)
     end
 
-    def items_to_tsv(report, excerpt_context_length, highlighter)
-      header =
-        [report.type.category_label, "source", "line", "character",
-         report.type.subcategory_label, "surface", "excerpt"].join("\t")
-      report_lines =
-        report.items.map do |item|
-          item.occurrences.map do |occurrence|
-            m = occurrence.morpheme
-            source_name = m.line.source_name
-            line_number = m.line.index + 1
-            character_number = m.index_in_source_string + 1
-            subcategory = occurrence.subcategory
-            excerpt = excerpt(m, excerpt_context_length, highlighter)
-            [item.category, source_name, line_number, character_number, subcategory, m.surface, excerpt]
-              .map(&.to_s.gsub(TSV_ESCAPE_REGEX, TSV_ESCAPE)).join("\t")
-          end
-        end
-      [header, report_lines.flatten.join("\n")].join("\n")
-    end
-
     def report(
       type = ReportType::Variants,
       format = ReportFormat::Text,
@@ -197,7 +172,7 @@ module Hyoki
       in ReportFormat::Markdown
         Report::MarkdownFormatter.new(excerpt_context_length, highlighter).format(raw_report)
       in ReportFormat::TSV
-        items_to_tsv(raw_report, excerpt_context_length, highlighter)
+        Report::TSVFormatter.new(excerpt_context_length, highlighter).format(raw_report)
       end
     end
   end

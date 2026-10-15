@@ -1,6 +1,7 @@
 require "./morpheme"
 require "./report/text_formatter"
 require "./report/markdown_formatter"
+require "./report/tsv_formatter"
 
 module Hyoki
   # Result of analyzing a document: a list of items, each of which groups
