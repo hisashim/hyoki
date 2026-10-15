@@ -201,24 +201,28 @@ module Hyoki
       doc = Hyoki::Document.new(sources, mecab_dict_dir: c.mecab_dict_dir)
 
       report =
-        doc.report(
-          type: c.report_type, format: c.report_format,
-          excerpt_context_length: c.excerpt_context_length,
-          sort_order: c.sort_order,
-          highlighter: highlighter,
-          exclude_ascii_only_items: c.exclude_ascii_only_items,
-        )
+        case c.report_type
+        in Report::Type::Variants
+          doc.variants(c.sort_order, c.exclude_ascii_only_items)
+        in Report::Type::Heteronyms
+          doc.heteronyms(c.sort_order, c.exclude_ascii_only_items)
+        end
+
+      formatter =
+        c.report_format.formatter(c.excerpt_context_length, highlighter)
+
+      report_formatted = formatter.format(report)
 
       # FIXME: Avoid `Broken pipe (IO::Error)` when piped to a pager.
       # (See https://github.com/crystal-lang/crystal/issues/7810 .)
-      if !report.empty?
+      if !report_formatted.empty?
         pager =
           case
           when (s = c.pager) && !s.empty?             then s
           when (s = ENV["HYOKI_PAGER"]?) && !s.empty? then s
           when (s = ENV["PAGER"]?) && !s.empty?       then s
           end
-        puts_or_write_to_pager(report, pager)
+        puts_or_write_to_pager(report_formatted, pager)
       end
     end
   end
