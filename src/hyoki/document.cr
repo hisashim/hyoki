@@ -69,7 +69,7 @@ module Hyoki
 
     # Returns a report on variants: words with same pronunciation and
     # different spelling, grouped by yomi of dictionary form.
-    def variants(sort_order, exclude_ascii_only_items) : Report
+    def variants(sort_order = SortOrder::Alphabetical, exclude_ascii_only_items = false) : Report
       morphemes_by_lexical_form_yomi =
         @lines.flat_map(&.morphemes).group_by do |m|
           # Group morphemes by yomi of lexical form.
@@ -114,7 +114,7 @@ module Hyoki
 
     # Returns a report on heteronyms: words with same spelling and different
     # pronunciation, grouped by surface expression.
-    def heteronyms(sort_order, exclude_ascii_only_items) : Report
+    def heteronyms(sort_order = SortOrder::Alphabetical, exclude_ascii_only_items = false) : Report
       morphemes_by_surface =
         @lines.flat_map(&.morphemes).group_by do |m|
           # group morphemes by surface expression
