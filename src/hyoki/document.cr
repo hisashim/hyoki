@@ -5,12 +5,6 @@ module Hyoki
   struct Document
     ASCII_WORD_REGEX = /\A[[:ascii:]]+\z/
 
-    # TODO: Remove these aliases once callers use Report::* directly.
-    alias ReportType = Report::Type
-    alias ReportFormat = Report::Format
-    alias SortOrder = Report::SortOrder
-    alias Highlighter = Report::Highlighter
-
     @lines : Array(Line)
     @parser : Fucoidan::Fucoidan
     @yomi_parser : Fucoidan::Fucoidan
@@ -62,14 +56,17 @@ module Hyoki
         end
 
       case sort_order
-      in SortOrder::Alphabetical then items.sort_by(&.category)
-      in SortOrder::Appearance   then items
+      in Report::SortOrder::Alphabetical then items.sort_by(&.category)
+      in Report::SortOrder::Appearance   then items
       end
     end
 
     # Returns a report on variants: words with same pronunciation and
     # different spelling, grouped by yomi of dictionary form.
-    def variants(sort_order = SortOrder::Alphabetical, exclude_ascii_only_items = false) : Report
+    def variants(
+      sort_order = Report::SortOrder::Alphabetical,
+      exclude_ascii_only_items = false,
+    ) : Report
       morphemes_by_lexical_form_yomi =
         @lines.flat_map(&.morphemes).group_by do |m|
           # Group morphemes by yomi of lexical form.
@@ -114,7 +111,10 @@ module Hyoki
 
     # Returns a report on heteronyms: words with same spelling and different
     # pronunciation, grouped by surface expression.
-    def heteronyms(sort_order = SortOrder::Alphabetical, exclude_ascii_only_items = false) : Report
+    def heteronyms(
+      sort_order = Report::SortOrder::Alphabetical,
+      exclude_ascii_only_items = false,
+    ) : Report
       morphemes_by_surface =
         @lines.flat_map(&.morphemes).group_by do |m|
           # group morphemes by surface expression
@@ -138,30 +138,6 @@ module Hyoki
           m.feature.yomi # subcategorize by yomi
         end
       Report.new(Report::Type::Heteronyms, items)
-    end
-
-    # TODO: Remove this once all callers use Report::Formatter#excerpt.
-    def excerpt(morpheme, context_length, highlighter : Highlighter? = nil)
-      Report::TextFormatter.new(context_length, highlighter).excerpt(morpheme)
-    end
-
-    def report(
-      type = ReportType::Variants,
-      format = ReportFormat::Text,
-      excerpt_context_length = 5,
-      sort_order = SortOrder::Alphabetical,
-      highlighter = nil,
-      exclude_ascii_only_items = false,
-    )
-      raw_report =
-        case type
-        in ReportType::Variants
-          variants(sort_order, exclude_ascii_only_items)
-        in ReportType::Heteronyms
-          heteronyms(sort_order, exclude_ascii_only_items)
-        end
-
-      format.formatter(excerpt_context_length, highlighter).format(raw_report)
     end
   end
 end
