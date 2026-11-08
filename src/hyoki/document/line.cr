@@ -15,6 +15,12 @@ module Hyoki
       @parser : Fucoidan::Fucoidan
       @source_name : String?
 
+      def self.split_into_lines(string, parser, source_io = nil)
+        string.scan(LINE_REGEX).map_with_index do |md, i|
+          Line.new(md[0], i, parser, source_io: source_io)
+        end
+      end
+
       def self.string_indexes(string, substring)
         string.scan(Regex.new(Regex.escape(substring))).map(&.begin)
       end

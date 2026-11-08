@@ -19,14 +19,8 @@ module Hyoki
       @parser = Fucoidan::Fucoidan.new(mecab_opts.join(" "))
       @yomi_parser = Fucoidan::Fucoidan.new((mecab_opts + ["-Oyomi"]).join(" "))
       @lines =
-        source_ios.reduce([] of Line) do |lines, source_io|
-          current_source_lines =
-            source_io.gets_to_end.scan(Line::LINE_REGEX).map do |md|
-              md[0]
-            end.map_with_index do |str, i|
-              Line.new(str, i, @parser, source_io: source_io)
-            end
-          lines.concat(current_source_lines)
+        source_ios.flat_map do |source_io|
+          Line.split_into_lines(source_io.gets_to_end, @parser, source_io)
         end
     end
 
