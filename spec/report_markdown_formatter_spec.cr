@@ -1,5 +1,4 @@
-require "spec"
-require "../src/hyoki/document"
+require "./spec_helper"
 
 describe "Hyoki" do
   describe "Report::MarkdownFormatter" do
@@ -9,7 +8,7 @@ describe "Hyoki" do
           流れよわが涙、と`警官`は言った。
           そういうことがあるのだという。
           EOS
-        report = Hyoki::Document.new(input).variants
+        report = variants_of(input)
         Hyoki::Report::MarkdownFormatter.new.format(report).should eq <<-EOS.chomp
           * イウ: 言う (1) | いう (1)
             - `` `警官`は言った。 ``
@@ -22,7 +21,7 @@ describe "Hyoki" do
           区切り方がわかりません。区切りかたがわかりません。
           その方がいいでしょう。そのほうがいいでしょう。
           EOS
-        report = Hyoki::Document.new(input).heteronyms
+        report = heteronyms_of(input)
         Hyoki::Report::MarkdownFormatter.new.format(report).should eq <<-EOS.chomp
           * 方: カタ (1) | ホウ (1)
             - `区切り方がわかりま`
@@ -39,7 +38,7 @@ describe "Hyoki" do
             EOS
           files = sources.map { |s| File.tempfile(&.print(s)) }
             .map { |f| File.open(f.path) }
-          report = Hyoki::Document.new(files).variants
+          report = variants_of(files)
           Hyoki::Report::MarkdownFormatter.new.format(report).should eq <<-EOS.chomp
             * イウ: 言う (2) | いう (1)
               - #{files[0].path}: `、と警官は言った。`
@@ -57,7 +56,7 @@ describe "Hyoki" do
             そういうことがあるのだという。
             言われてみればそのとおりだ。
             EOS
-          report = Hyoki::Document.new(input).variants
+          report = variants_of(input)
           Hyoki::Report::MarkdownFormatter.new.format(report).should eq <<-EOS.chomp
             * イウ: 言う (2) | いう (1)
               - `、と警官は言った。`

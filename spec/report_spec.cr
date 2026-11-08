@@ -1,5 +1,4 @@
-require "spec"
-require "../src/hyoki/document"
+require "./spec_helper"
 
 describe "Hyoki" do
   describe "Report" do

@@ -1,5 +1,4 @@
-require "spec"
-require "../src/hyoki/document"
+require "./spec_helper"
 
 # summarize report as [{category, [subcategory, ...]}, ...]
 private def summarize(report)

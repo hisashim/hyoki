@@ -1,5 +1,4 @@
-require "spec"
-require "../src/hyoki/document"
+require "./spec_helper"
 
 describe "Hyoki" do
   describe "Report::TSVFormatter" do
@@ -9,7 +8,7 @@ describe "Hyoki" do
           流れよわが涙、と警官は言った。
           そういうことがあるのだという。
           EOS
-        report = Hyoki::Document.new(input).variants
+        report = variants_of(input)
         Hyoki::Report::TSVFormatter.new.format(report).should eq <<-EOS.chomp
           lexical form yomi\tsource\tline\tcharacter\tlexical form\tsurface\texcerpt
           イウ\t\t1\t12\t言う\t言っ\t、と警官は言った。
@@ -22,7 +21,7 @@ describe "Hyoki" do
           流れよわが涙、と警官は言った。
           そういうことがあるのだという。
           EOS
-        report = Hyoki::Document.new(input).variants
+        report = variants_of(input)
         Hyoki::Report::TSVFormatter.new(excerpt_context_length: 0).format(report)
           .should eq <<-EOS.chomp
             lexical form yomi\tsource\tline\tcharacter\tlexical form\tsurface\texcerpt
@@ -42,7 +41,7 @@ describe "Hyoki" do
           流れよわが涙、と警官は言った。
           そういうことがあるのだという。
           EOS
-        report = Hyoki::Document.new(input).variants
+        report = variants_of(input)
         hl = Hyoki::Report::Highlighter.new
         Hyoki::Report::TSVFormatter.new(highlighter: hl).format(report).should eq <<-EOS.chomp
           lexical form yomi\tsource\tline\tcharacter\tlexical form\tsurface\texcerpt
@@ -59,7 +58,7 @@ describe "Hyoki" do
           施行
           試行
           EOS
-        report = Hyoki::Document.new(input).variants
+        report = variants_of(input)
         Hyoki::Report::TSVFormatter.new.format(report).should eq <<-EOS.chomp
           lexical form yomi\tsource\tline\tcharacter\tlexical form\tsurface\texcerpt
           シコウ\t\t1\t1\t志向\t志向\t志向
@@ -72,7 +71,7 @@ describe "Hyoki" do
 
       it "escapes special characters" do
         input = "思考\\と\t試行"
-        report = Hyoki::Document.new(input).variants
+        report = variants_of(input)
         Hyoki::Report::TSVFormatter.new.format(report).should eq <<-EOS.chomp
           lexical form yomi\tsource\tline\tcharacter\tlexical form\tsurface\texcerpt
           シコウ\t\t1\t1\t思考\t思考\t思考\\\\と\\t試行
@@ -85,7 +84,7 @@ describe "Hyoki" do
           区切り方がわかりません。区切りかたがわかりません。
           その方がいいでしょう。そのほうがいいでしょう。
           EOS
-        report = Hyoki::Document.new(input).heteronyms
+        report = heteronyms_of(input)
         Hyoki::Report::TSVFormatter.new.format(report).should eq <<-EOS.chomp
           surface\tsource\tline\tcharacter\tyomi\tsurface\texcerpt
           方\t\t1\t4\tカタ\t方\t区切り方がわかりま
@@ -102,7 +101,7 @@ describe "Hyoki" do
             EOS
           files = sources.map { |s| File.tempfile(&.print(s)) }
             .map { |f| File.open(f.path) }
-          report = Hyoki::Document.new(files).variants
+          report = variants_of(files)
           Hyoki::Report::TSVFormatter.new.format(report).should eq <<-EOS.chomp
             lexical form yomi\tsource\tline\tcharacter\tlexical form\tsurface\texcerpt
             イウ\t#{files[0].path}\t1\t12\t言う\t言っ\t、と警官は言った。
@@ -120,7 +119,7 @@ describe "Hyoki" do
             そういうことがあるのだという。
             言われてみればそのとおりだ。
             EOS
-          report = Hyoki::Document.new(input).variants
+          report = variants_of(input)
           Hyoki::Report::TSVFormatter.new.format(report).should eq <<-EOS.chomp
             lexical form yomi\tsource\tline\tcharacter\tlexical form\tsurface\texcerpt
             イウ\t\t1\t12\t言う\t言っ\t、と警官は言った。

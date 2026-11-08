@@ -1,5 +1,4 @@
-require "spec"
-require "../src/hyoki/document"
+require "./spec_helper"
 
 describe "Hyoki" do
   describe "Report::TextFormatter" do
@@ -9,7 +8,7 @@ describe "Hyoki" do
           流れよわが涙、と警官は言った。
           そういうことがあるのだという。
           EOS
-        report = Hyoki::Document.new(input).variants
+        report = variants_of(input)
         Hyoki::Report::TextFormatter.new.format(report).should eq <<-EOS.chomp
           * イウ: 言う (1) | いう (1)
             - L1, C12\t言う\t、と警官は言った。
@@ -22,7 +21,7 @@ describe "Hyoki" do
           流れよわが涙、と警官は言った。
           そういうことがあるのだという。
           EOS
-        report = Hyoki::Document.new(input).variants
+        report = variants_of(input)
         Hyoki::Report::TextFormatter.new(excerpt_context_length: 0).format(report)
           .should eq <<-EOS.chomp
             * イウ: 言う (1) | いう (1)
@@ -42,7 +41,7 @@ describe "Hyoki" do
           流れよわが涙、と警官は言った。
           そういうことがあるのだという。
           EOS
-        report = Hyoki::Document.new(input).variants
+        report = variants_of(input)
         hl = Hyoki::Report::Highlighter.new
         Hyoki::Report::TextFormatter.new(highlighter: hl).format(report).should eq <<-EOS.chomp
           * イウ: 言う (1) | いう (1)
@@ -59,7 +58,7 @@ describe "Hyoki" do
           施行
           試行
           EOS
-        report = Hyoki::Document.new(input).variants
+        report = variants_of(input)
         Hyoki::Report::TextFormatter.new.format(report).should eq <<-EOS.chomp
           * シコウ: 志向 (1) | 思考 (1) | 指向 (1) | 施行 (1) | 試行 (1)
             - L1, C1\t志向\t志向
@@ -75,7 +74,7 @@ describe "Hyoki" do
           区切り方がわかりません。区切りかたがわかりません。
           その方がいいでしょう。そのほうがいいでしょう。
           EOS
-        report = Hyoki::Document.new(input).heteronyms
+        report = heteronyms_of(input)
         Hyoki::Report::TextFormatter.new.format(report).should eq <<-EOS.chomp
           * 方: カタ (1) | ホウ (1)
             - L1, C4\tカタ\t区切り方がわかりま
@@ -92,7 +91,7 @@ describe "Hyoki" do
             EOS
           files = sources.map { |s| File.tempfile(&.print(s)) }
             .map { |f| File.open(f.path) }
-          report = Hyoki::Document.new(files).variants
+          report = variants_of(files)
           Hyoki::Report::TextFormatter.new.format(report).should eq <<-EOS.chomp
             * イウ: 言う (2) | いう (1)
               - #{files[0].path}\tL1, C12\t言う\t、と警官は言った。
@@ -110,7 +109,7 @@ describe "Hyoki" do
             そういうことがあるのだという。
             言われてみればそのとおりだ。
             EOS
-          report = Hyoki::Document.new(input).variants
+          report = variants_of(input)
           Hyoki::Report::TextFormatter.new.format(report).should eq <<-EOS.chomp
             * イウ: 言う (2) | いう (1)
               - L1, C12\t言う\t、と警官は言った。
