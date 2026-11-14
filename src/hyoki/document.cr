@@ -42,6 +42,23 @@ module Hyoki
       end
     end
 
+    # Returns yomi of lexical form.
+    #   * When surface and lexical form are the same, yomi of surface
+    #     can be used as yomi of lexical form.
+    #   * Otherwise (when surface differs from lexical form because of
+    #     conjugation and such), we try to guess yomi of lexical form.
+    #   * Kludge: For ASCII-only words, we use downcased surface as a
+    #     substitute of yomi.
+    private def lexical_form_yomi(morpheme)
+      surface = morpheme.surface
+      lexical_form = morpheme.feature.lexical_form
+      case surface
+      when lexical_form     then morpheme.feature.yomi
+      when ASCII_WORD_REGEX then surface.downcase
+      else                       Document.yomi(lexical_form, @yomi_parser)
+      end
+    end
+
     private def build_items(morphemes_by_category, sort_order, &)
       items =
         morphemes_by_category.map do |category, morphemes|
@@ -55,51 +72,39 @@ module Hyoki
       end
     end
 
+    # Returns items that are the same in category but differ in subcategory.
+    private def divergent_items(
+      sort_order,
+      exclude_ascii_only_items,
+      grouped_by category : Morpheme -> String,
+      differing_in subcategory : Morpheme -> String,
+    )
+      morphemes_by_category = @lines.flat_map(&.morphemes).group_by(&category)
+
+      divergent_morphemes_by_category =
+        morphemes_by_category.select do |_category, morphemes|
+          morphemes.map(&subcategory).uniq.size >= 2
+        end
+
+      if exclude_ascii_only_items
+        divergent_morphemes_by_category.reject! do |cat, _morphemes|
+          ASCII_WORD_REGEX.match(cat)
+        end
+      end
+
+      build_items(divergent_morphemes_by_category, sort_order, &subcategory)
+    end
+
     # Returns a report on variants: words with same pronunciation and
     # different spelling, grouped by yomi of dictionary form.
     def variants(
       sort_order = Report::SortOrder::Alphabetical,
       exclude_ascii_only_items = false,
     ) : Report
-      morphemes_by_lexical_form_yomi =
-        @lines.flat_map(&.morphemes).group_by do |m|
-          # Group morphemes by yomi of lexical form.
-          #   * When surface and lexical form are the same, yomi of surface
-          #     can be used as yomi of lexical form.
-          #   * Otherwise (when surface differs from lexical form because of
-          #     conjugation and such), we try to guess yomi of lexical form.
-          #   * Kludge: For ASCII-only words, we use downcased surface as a
-          #     substitute of yomi.
-          surface = m.surface
-          lexical_form = m.feature.lexical_form
-          case
-          when surface == lexical_form
-            m.feature.yomi
-          when ASCII_WORD_REGEX.match surface
-            surface.downcase
-          else
-            Document.yomi(lexical_form, @yomi_parser)
-          end
-        end
-
-      lexical_form_yomi_to_variants =
-        morphemes_by_lexical_form_yomi.select do |_lfyomi, morphemes_of_same_lfyomi|
-          morphemes_of_same_lfyomi.map do |m|
-            dictionary_form(m)
-          end.uniq!.size >= 2
-        end
-
-      # exclude ASCII-only items if specified such.
-      if exclude_ascii_only_items == true
-        lexical_form_yomi_to_variants.reject! do |key, _morphemes|
-          ASCII_WORD_REGEX.match(key)
-        end
-      end
-
       items =
-        build_items(lexical_form_yomi_to_variants, sort_order) do |m|
-          dictionary_form(m) # subcategories by lexical form
-        end
+        divergent_items(sort_order, exclude_ascii_only_items,
+          grouped_by: ->lexical_form_yomi(Morpheme),
+          differing_in: ->dictionary_form(Morpheme))
       Report.new(Report::Type::Variants, items)
     end
 
@@ -109,28 +114,10 @@ module Hyoki
       sort_order = Report::SortOrder::Alphabetical,
       exclude_ascii_only_items = false,
     ) : Report
-      morphemes_by_surface =
-        @lines.flat_map(&.morphemes).group_by do |m|
-          # group morphemes by surface expression
-          m.surface
-        end
-
-      surface_to_heteronyms =
-        morphemes_by_surface.select do |_surface, morphemes_of_same_surface|
-          morphemes_of_same_surface.map(&.feature.yomi).uniq!.size >= 2
-        end
-
-      # exclude ASCII-only items if specified such.
-      if exclude_ascii_only_items == true
-        surface_to_heteronyms.reject! do |key, _morphemes|
-          ASCII_WORD_REGEX.match(key)
-        end
-      end
-
       items =
-        build_items(surface_to_heteronyms, sort_order) do |m|
-          m.feature.yomi # subcategorize by yomi
-        end
+        divergent_items(sort_order, exclude_ascii_only_items,
+          grouped_by: ->(m : Morpheme) { m.surface },
+          differing_in: ->(m : Morpheme) { m.feature.yomi })
       Report.new(Report::Type::Heteronyms, items)
     end
   end
