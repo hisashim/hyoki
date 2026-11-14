@@ -10,7 +10,6 @@ module Hyoki
       @body : String
       @eol : String?
       @index : Int32
-      @morphemes : Array(Morpheme)?
       @surface_indexes : Hash(String, Array(Int32))
       @parser : Fucoidan::Fucoidan
       @source_name : String?
@@ -61,7 +60,6 @@ module Hyoki
         @body = body
         @eol = eol
         @index = index
-        @morphemes = nil
         @surface_indexes = Hash(String, Array(Int32)).new
         @parser = parser
         @source_name =
@@ -73,7 +71,7 @@ module Hyoki
       getter :body, :eol, :index, :source_name
 
       def morphemes
-        @morphemes ||= line_to_morphemes(self, @parser)
+        line_to_morphemes(self, @parser)
       end
 
       def surface_indexes(surface)
