@@ -9,15 +9,6 @@ end
 
 describe "Hyoki" do
   describe "Document" do
-    describe ".yomi" do
-      it "returns yomi of the string" do
-        input = <<-EOS
-          日本語
-          EOS
-        Hyoki::Document.yomi(input, Fucoidan::Fucoidan.new("-Oyomi")).should eq "ニホンゴ"
-      end
-    end
-
     describe ".new" do
       it "receives Array(IO) as its sources" do
         input = [IO::Memory.new("S1\n"), IO::Memory.new("S2")]

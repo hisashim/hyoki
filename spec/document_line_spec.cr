@@ -14,21 +14,21 @@ describe "Hyoki" do
               {2, "L3", "\r\n"},
               {3, "L4", nil},
             ]
-          parser = Fucoidan::Fucoidan.new
-          lines = Hyoki::Document::Line.split_into_lines(input, parser)
+          tokenizer = Hyoki::Tokenizer.new
+          lines = Hyoki::Document::Line.split_into_lines(input, tokenizer)
           lines.map { |l| {l.index, l.body, l.eol} }.should eq expected
         end
 
         it "returns no lines for an empty string" do
-          parser = Fucoidan::Fucoidan.new
-          Hyoki::Document::Line.split_into_lines("", parser).should be_empty
+          tokenizer = Hyoki::Tokenizer.new
+          Hyoki::Document::Line.split_into_lines("", tokenizer).should be_empty
         end
 
         it "keeps the name of the source" do
           tempfile = File.tempfile("f", ".txt", &.print("F\n"))
           file = File.open(tempfile.path)
-          parser = Fucoidan::Fucoidan.new
-          lines = Hyoki::Document::Line.split_into_lines(file.gets_to_end, parser, source_io: file)
+          tokenizer = Hyoki::Tokenizer.new
+          lines = Hyoki::Document::Line.split_into_lines(file.gets_to_end, tokenizer, source_io: file)
           file.close
           tempfile.delete
           lines.map(&.source_name).should eq [tempfile.path]
@@ -49,8 +49,8 @@ describe "Hyoki" do
           input = <<-EOS
             わかりません。
             EOS
-          parser = Fucoidan::Fucoidan.new
-          line = Hyoki::Document::Line.new(input, 0, parser)
+          tokenizer = Hyoki::Tokenizer.new
+          line = Hyoki::Document::Line.new(input, 0, tokenizer)
           line.morphemes.map(&.surface)
             .should eq ["わかり", "ませ", "ん", "。"]
         end

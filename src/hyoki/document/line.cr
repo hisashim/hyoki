@@ -1,3 +1,4 @@
+require "../tokenizer"
 require "../morpheme"
 
 module Hyoki
@@ -11,12 +12,12 @@ module Hyoki
       @eol : String?
       @index : Int32
       @surface_indexes : Hash(String, Array(Int32))
-      @parser : Fucoidan::Fucoidan
+      @tokenizer : Tokenizer
       @source_name : String?
 
-      def self.split_into_lines(string, parser, source_io = nil)
+      def self.split_into_lines(string, tokenizer, source_io = nil)
         string.scan(LINE_REGEX).map_with_index do |md, i|
-          Line.new(md[0], i, parser, source_io: source_io)
+          Line.new(md[0], i, tokenizer, source_io: source_io)
         end
       end
 
@@ -24,14 +25,8 @@ module Hyoki
         string.scan(Regex.new(Regex.escape(substring))).map(&.begin)
       end
 
-      private def line_to_morphemes(line, parser)
-        # Note: Avoid method chaining to Fucoidan constructor,
-        # e.g. `Fucoidan::Fucoidan.new.enum_parse(...)`, as you may
-        # encounter errors such as `Invalid memory access (signal 11)` or
-        # `free(): invalid pointer` at runtime somehow.
-        raw_morphemes = parser.enum_parse(line.body).to_a.reject! do |n|
-          n.feature.starts_with? "BOS/EOS" # remove BOS/EOS nodes
-        end
+      private def line_to_morphemes(line, tokenizer)
+        raw_morphemes = tokenizer.nodes(line.body)
         return [] of Morpheme if raw_morphemes.empty?
         max_index = raw_morphemes.size - 1
         source_string = line.body
@@ -44,7 +39,7 @@ module Hyoki
         end
       end
 
-      def initialize(source_string, index, parser, source_io = nil)
+      def initialize(source_string, index, tokenizer, source_io = nil)
         mds = source_string.scan(LINE_REGEX)
         raise <<-EOS if mds.size != 1
           LINE_REGEX failed to produce just 1 match (#{mds.inspect})
@@ -61,7 +56,7 @@ module Hyoki
         @eol = eol
         @index = index
         @surface_indexes = Hash(String, Array(Int32)).new
-        @parser = parser
+        @tokenizer = tokenizer
         @source_name =
           if source_io.responds_to?(:path)
             source_io.path
@@ -71,7 +66,7 @@ module Hyoki
       getter :body, :eol, :index, :source_name
 
       def morphemes
-        line_to_morphemes(self, @parser)
+        line_to_morphemes(self, @tokenizer)
       end
 
       def surface_indexes(surface)

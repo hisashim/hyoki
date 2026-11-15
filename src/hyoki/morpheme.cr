@@ -1,4 +1,3 @@
-require "fucoidan"
 require "./document/line"
 
 module Hyoki

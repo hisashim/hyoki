@@ -1,4 +1,5 @@
 require "./document/line"
+require "./tokenizer"
 require "./report"
 
 module Hyoki
@@ -6,21 +7,13 @@ module Hyoki
     ASCII_WORD_REGEX = /\A[[:ascii:]]+\z/
 
     @lines : Array(Line)
-    @parser : Fucoidan::Fucoidan
-    @yomi_parser : Fucoidan::Fucoidan
-
-    def self.yomi(string, yomi_parser)
-      yomi_parser.parse(string).chomp
-    end
+    @tokenizer : Tokenizer
 
     def initialize(source_ios : Array(IO), mecab_dict_dir = nil)
-      mecab_opts = [] of String
-      mecab_opts << "--dicdir=#{mecab_dict_dir}" if mecab_dict_dir
-      @parser = Fucoidan::Fucoidan.new(mecab_opts.join(" "))
-      @yomi_parser = Fucoidan::Fucoidan.new((mecab_opts + ["-Oyomi"]).join(" "))
+      @tokenizer = Tokenizer.new(mecab_dict_dir)
       @lines =
         source_ios.flat_map do |source_io|
-          Line.split_into_lines(source_io.gets_to_end, @parser, source_io)
+          Line.split_into_lines(source_io.gets_to_end, @tokenizer, source_io)
         end
     end
 
@@ -55,7 +48,7 @@ module Hyoki
       case surface
       when lexical_form     then morpheme.feature.yomi
       when ASCII_WORD_REGEX then surface.downcase
-      else                       Document.yomi(lexical_form, @yomi_parser)
+      else                       @tokenizer.yomi(lexical_form)
       end
     end
 
