@@ -21,8 +21,17 @@ module Hyoki
         end
       end
 
-      def self.string_indexes(string, substring)
-        string.scan(Regex.new(Regex.escape(substring))).map(&.begin)
+      def self.string_indexes(string, substring) : Array(Int32)
+        # Use String#index in while loop instead of String#scan with a Regex
+        # to avoid repetitive Regex compilations.
+        indexes = [] of Int32
+        offset = 0
+        substring_size = substring.size
+        while i = string.index(substring, offset)
+          indexes << i
+          offset = i + Math.max(substring_size, 1)
+        end
+        indexes
       end
 
       private def line_to_morphemes(line, tokenizer)
