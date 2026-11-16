@@ -72,6 +72,39 @@ describe "Hyoki" do
       end
     end
 
+    describe "#lexical_form_yomi" do
+      it "returns yomi of the lexical form" do
+        input = <<-EOS
+          言った。いう。
+          EOS
+        morphemes = lines_of(input).first.morphemes
+        morphemes[0].surface.should eq "言っ"
+        morphemes[0].feature.yomi.should eq "イッ"
+        morphemes[0].lexical_form_yomi.should eq "イウ"
+        morphemes[3].surface.should eq "いう"
+        morphemes[3].lexical_form_yomi.should eq "イウ"
+      end
+    end
+
+    describe ".from_node" do
+      it "makes a morpheme from a MeCab node, getting yomi from the block" do
+        line = lines_of("言った。いう。").first
+        nodes = Hyoki::Tokenizer.new.nodes(line.body)
+        yomi_specified_in_block = [] of String
+        morphemes =
+          nodes.map_with_index do |n, i|
+            Hyoki::Morpheme.from_node(n, i, nodes.size - 1, line.body, line) do |lf|
+              pseudo_yomi = "yomi from block (lf: #{lf})"
+              yomi_specified_in_block << pseudo_yomi
+              pseudo_yomi
+            end
+          end
+        yomi_specified_in_block.should eq ["yomi from block (lf: 言う)"]
+        morphemes.map(&.lexical_form_yomi)
+          .should eq ["yomi from block (lf: 言う)", "タ", "。", "イウ", "。"]
+      end
+    end
+
     describe "Feature" do
       describe "#yomi" do
         it "returns yomi of the morpheme" do

@@ -35,20 +35,18 @@ module Hyoki
       end
     end
 
-    # Returns yomi of lexical form.
-    #   * When surface and lexical form are the same, yomi of surface
-    #     can be used as yomi of lexical form.
-    #   * Otherwise (when surface differs from lexical form because of
-    #     conjugation and such), we try to guess yomi of lexical form.
-    #   * Kludge: For ASCII-only words, we use downcased surface as a
-    #     substitute of yomi.
+    # Returns yomi of lexical form (see Morpheme#lexical_form_yomi).
+    #   * Kludge: For ASCII-only words that differ from their lexical form
+    #     (usually "*" for words unknown to MeCab), we use downcased surface
+    #     as a substitute of yomi.
     private def lexical_form_yomi(morpheme)
       surface = morpheme.surface
       lexical_form = morpheme.feature.lexical_form
-      case surface
-      when lexical_form     then morpheme.feature.yomi
-      when ASCII_WORD_REGEX then surface.downcase
-      else                       @tokenizer.yomi(lexical_form)
+
+      if surface != lexical_form && ASCII_WORD_REGEX.match(surface)
+        surface.downcase
+      else
+        morpheme.lexical_form_yomi
       end
     end
 

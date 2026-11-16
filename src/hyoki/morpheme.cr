@@ -37,6 +37,7 @@ module Hyoki
     end
 
     @surface : String
+    @feature : Feature
     @length : UInt16
     @rlength : UInt16
     @node_id : UInt32
@@ -55,10 +56,10 @@ module Hyoki
     @max_index : Int32
     @source_string : String
     @line : Document::Line
+    @lexical_form_yomi : String
 
-    def initialize(node, index, max_index, source_string, line)
+    def initialize(node, @feature, @index, @max_index, @source_string, @line, @lexical_form_yomi)
       @surface = node.surface
-      @feature = Feature.new(node.feature)
       @length = node.length
       @rlength = node.rlength
       @node_id = node.id
@@ -73,15 +74,29 @@ module Hyoki
       @prob = node.prob
       @wcost = node.wcost
       @cost = node.cost
-      @index = index
-      @max_index = max_index
-      @source_string = source_string
-      @line = line
     end
 
     getter :surface, :feature, :length, :rlength, :node_id, :rc_attr,
       :lc_attr, :posid, :char_type, :stat, :isbest, :alpha, :beta, :prob,
-      :wcost, :cost, :index, :source_string, :line
+      :wcost, :cost, :index, :source_string, :line, :lexical_form_yomi
+
+    # Makes a morpheme from a MeCab node.
+    # Yomi of lexical form is determined as follows:
+    #   * when surface and lexical form are the same, yomi of surface
+    #     can be used as yomi of lexical form.
+    #   * otherwise (when surface differs from lexical form because of
+    #     conjugation and such), we use the value returned by the block.
+    def self.from_node(node, index, max_index, source_string, line, & : String -> String) : Morpheme
+      feature = Feature.new(node.feature)
+      lexical_form = feature.lexical_form
+      lexical_form_yomi =
+        if node.surface == lexical_form
+          feature.yomi
+        else
+          yield lexical_form
+        end
+      new(node, feature, index, max_index, source_string, line, lexical_form_yomi)
+    end
 
     def index_in_source_string
       indexes = @line.surface_indexes(@surface)

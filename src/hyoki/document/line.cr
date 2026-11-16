@@ -40,11 +40,9 @@ module Hyoki
         max_index = raw_morphemes.size - 1
         source_string = line.body
         raw_morphemes.map_with_index do |n, i|
-          Morpheme.new(node: n,
-            index: i,
-            max_index: max_index,
-            source_string: source_string,
-            line: line)
+          Morpheme.from_node(n, i, max_index, source_string, line) do |lexical_form|
+            tokenizer.yomi(lexical_form)
+          end
         end
       end
 
