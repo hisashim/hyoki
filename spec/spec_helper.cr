@@ -4,17 +4,28 @@ require "../src/hyoki"
 # Builders of test inputs, so that specs do not need to know how lines and
 # reports are made from input text.
 
+# returns documents of the input
+def documents_of(input : String)
+  tokenizer = Hyoki::Tokenizer.new
+  [Hyoki::Document.parse(input, tokenizer)]
+end
+
+def documents_of(input : Array)
+  tokenizer = Hyoki::Tokenizer.new
+  input.map { |io| Hyoki::Document.read(io, tokenizer) }
+end
+
 # returns lines of the input
 def lines_of(input)
-  Hyoki::Document.new(input).lines
+  documents_of(input).flat_map(&.lines)
 end
 
 # returns report on variants in the input
 def variants_of(input, **options)
-  Hyoki::Analysis.variants([Hyoki::Document.new(input)], **options)
+  Hyoki::Analysis.variants(documents_of(input), **options)
 end
 
 # returns report on heteronyms in the input
 def heteronyms_of(input, **options)
-  Hyoki::Analysis.heteronyms([Hyoki::Document.new(input)], **options)
+  Hyoki::Analysis.heteronyms(documents_of(input), **options)
 end

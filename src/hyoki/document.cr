@@ -3,22 +3,26 @@ require "./tokenizer"
 
 module Hyoki
   struct Document
-    @lines : Array(Line)
+    getter name : String?
+    getter lines : Array(Line)
 
-    def initialize(source_ios : Array(IO), mecab_dict_dir = nil)
-      tokenizer = Tokenizer.new(mecab_dict_dir)
-      @lines =
-        source_ios.flat_map do |source_io|
-          source_name = source_io.path if source_io.responds_to?(:path)
-          Line.split_into_lines(source_io.gets_to_end, tokenizer, source_name)
-        end
+    def initialize(@name, @lines)
     end
 
-    def initialize(string : String, mecab_dict_dir = nil)
-      initialize([IO::Memory.new(string)], mecab_dict_dir)
+    # Parses the text into a Document.
+    # Note: the name (e.g. a file path) is kept in the locations of the
+    # morphemes.
+    def self.parse(text : String, tokenizer : Tokenizer, name : String? = nil) : Document
+      lines = Line.split_into_lines(text, tokenizer, name)
+      new(name, lines)
     end
 
-    getter :lines
+    # Reads the IO and parses the content into a Document, named after the
+    # path of the IO if it has one (e.g. a file path, or "-" for STDIN).
+    def self.read(io : IO, tokenizer : Tokenizer) : Document
+      name = io.path if io.responds_to?(:path)
+      parse(text: io.gets_to_end, tokenizer: tokenizer, name: name)
+    end
 
     def morphemes : Array(Morpheme)
       @lines.flat_map(&.morphemes)

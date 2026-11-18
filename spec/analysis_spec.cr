@@ -66,6 +66,18 @@ describe "Hyoki" do
         report = variants_of(input, exclude_ascii_only_items: true)
         summarize(report).should eq [{"シコウ", ["思考", "試行"]}]
       end
+
+      it "finds variants across documents" do
+        tokenizer = Hyoki::Tokenizer.new
+        documents = [
+          Hyoki::Document.parse("思考と", tokenizer, "f1.txt"),
+          Hyoki::Document.parse("試行。", tokenizer, "f2.txt"),
+        ]
+        report = Hyoki::Analysis.variants(documents)
+        summarize(report).should eq [{"シコウ", ["思考", "試行"]}]
+        report.items.first.occurrences.map(&.morpheme.location.source_name)
+          .should eq ["f1.txt", "f2.txt"]
+      end
     end
 
     describe ".heteronyms" do

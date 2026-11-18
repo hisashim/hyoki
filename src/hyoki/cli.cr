@@ -198,14 +198,15 @@ module Hyoki
           ARGV.map { |a| File.open(a) }
         end
 
-      doc = Hyoki::Document.new(sources, mecab_dict_dir: c.mecab_dict_dir)
+      tokenizer = Tokenizer.new(mecab_dict_dir: c.mecab_dict_dir)
+      documents = sources.map { |io| Document.read(io, tokenizer) }
 
       report =
         case c.report_type
         in Report::Type::Variants
-          Analysis.variants([doc], c.sort_order, c.exclude_ascii_only_items)
+          Analysis.variants(documents, c.sort_order, c.exclude_ascii_only_items)
         in Report::Type::Heteronyms
-          Analysis.heteronyms([doc], c.sort_order, c.exclude_ascii_only_items)
+          Analysis.heteronyms(documents, c.sort_order, c.exclude_ascii_only_items)
         end
 
       formatter =
