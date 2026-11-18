@@ -7,11 +7,9 @@ module Hyoki
       LINE_REGEX =
         /([^\r\n]*?)(\r\n|\r|\n)|(.+)/
 
-      @source_string : String
       @body : String
       @eol : String?
       @index : Int32
-      @surface_indexes : Hash(String, Array(Int32))
       @tokenizer : Tokenizer
       @source_name : String?
 
@@ -34,14 +32,41 @@ module Hyoki
         indexes
       end
 
+      # Guesses the column of a morpheme by choosing the one from its
+      # surface indexes which is proportionally closest.
+      def self.guess_column(surface_indexes, line_length, morpheme_index, max_morpheme_index)
+        # Kludge: Add 0.01 to avoid divide-by-zero error
+        surface_index_proportions =
+          surface_indexes.map { |i| (i.to_f / line_length) + 0.01 }
+        morpheme_index_proportion =
+          (morpheme_index.to_f / max_morpheme_index) + 0.01
+        index_candidates =
+          surface_indexes.zip(surface_index_proportions).sort_by do |_s_i, s_i_proportion|
+            (s_i_proportion / morpheme_index_proportion - 1.0).abs
+          end
+        index_candidates.first.first # best guess
+      end
+
       private def line_to_morphemes(line, tokenizer)
-        raw_morphemes = tokenizer.nodes(line.body)
-        return [] of Morpheme if raw_morphemes.empty?
-        max_index = raw_morphemes.size - 1
-        source_string = line.body
-        raw_morphemes.map_with_index do |n, i|
-          Morpheme.from_node(n, i, max_index, source_string, line) do |lexical_form|
-            tokenizer.yomi(lexical_form)
+        body = line.body
+        nodes = tokenizer.nodes(body)
+        max_morpheme_index = nodes.size - 1
+        surface_to_indexes =
+          Hash(String, Array(Int32)).new do |h, surface|
+            h[surface] = Line.string_indexes(body, surface)
+          end
+        nodes.map_with_index do |n, i|
+          column =
+            Line.guess_column(
+              surface_indexes: surface_to_indexes[n.surface],
+              line_length: body.size,
+              morpheme_index: i,
+              max_morpheme_index: max_morpheme_index,
+            )
+          location =
+            Morpheme::Location.new(line.source_name, line.index, body, column)
+          Morpheme.from_node(node: n, index: i, location: location) do |lf|
+            tokenizer.yomi(lf)
           end
         end
       end
@@ -58,11 +83,9 @@ module Hyoki
           when md[1]? then {md[1], md[2]}
           else             {md[1], md[2]}
           end
-        @source_string = source_string
         @body = body
         @eol = eol
         @index = index
-        @surface_indexes = Hash(String, Array(Int32)).new
         @tokenizer = tokenizer
         @source_name =
           if source_io.responds_to?(:path)
@@ -74,14 +97,6 @@ module Hyoki
 
       def morphemes
         line_to_morphemes(self, @tokenizer)
-      end
-
-      def surface_indexes(surface)
-        if indexes = @surface_indexes[surface]?
-          indexes
-        else
-          @surface_indexes[surface] = Line.string_indexes(@source_string, surface)
-        end
       end
     end
   end

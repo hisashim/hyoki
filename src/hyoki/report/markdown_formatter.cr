@@ -21,7 +21,7 @@ module Hyoki
             subitems =
               item.occurrences.map do |occurrence|
                 m = occurrence.morpheme
-                source_name = m.line.source_name
+                source_name = m.location.source_name
                 excerpt_md = "#{MarkdownFormatter.markup_as_inline_code(excerpt(m))}"
                 "  - " + [source_name, excerpt_md].compact.join(": ")
               end

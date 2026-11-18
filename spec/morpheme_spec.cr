@@ -12,15 +12,16 @@ describe "Hyoki" do
       end
     end
 
-    describe "#line" do
-      it "returns the line to which the morpheme belongs" do
+    describe "#location" do
+      it "returns the index and the body of the line to which the morpheme belongs" do
         input = <<-EOS
           L1
           L2
           EOS
-        # FIXME: tautology
-        lines_of(input)[0].morphemes[0].line.index.should eq 0
-        lines_of(input)[1].morphemes[0].line.index.should eq 1
+        lines_of(input)[0].morphemes[0].location.line_index.should eq 0
+        lines_of(input)[0].morphemes[0].location.line_body.should eq "L1"
+        lines_of(input)[1].morphemes[0].location.line_index.should eq 1
+        lines_of(input)[1].morphemes[0].location.line_body.should eq "L2"
       end
     end
 
@@ -37,36 +38,38 @@ describe "Hyoki" do
       end
     end
 
-    describe "#index_in_source_string" do
-      it "returns the index of the surface as a substring in the source text" do
-        input = <<-EOS
-          する・しない・する・しない・する・しない
-          そういうことが あるのだという。
-          EOS
-        lines_of(input)[0].morphemes[0].index_in_source_string.should eq 0
-        lines_of(input)[0].morphemes[5].index_in_source_string.should eq 7
-        lines_of(input)[0].morphemes[10].index_in_source_string.should eq 14
-        lines_of(input)[1].morphemes[0].index_in_source_string.should eq 0
-        lines_of(input)[1].morphemes[4].index_in_source_string.should eq 10
-        lines_of(input)[1].morphemes[8].index_in_source_string.should eq 15
-      end
+    describe "Location" do
+      describe "#column" do
+        it "returns the index of the surface as a substring in the source text" do
+          input = <<-EOS
+            する・しない・する・しない・する・しない
+            そういうことが あるのだという。
+            EOS
+          lines_of(input)[0].morphemes[0].location.column.should eq 0
+          lines_of(input)[0].morphemes[5].location.column.should eq 7
+          lines_of(input)[0].morphemes[10].location.column.should eq 14
+          lines_of(input)[1].morphemes[0].location.column.should eq 0
+          lines_of(input)[1].morphemes[4].location.column.should eq 10
+          lines_of(input)[1].morphemes[8].location.column.should eq 15
+        end
 
-      it "works correctly for very long input" do
-        input = " " + ("0あ1い2う3え4お5か6き7く8け9こ" * 50)
-        lines_of(input)[0].morphemes[0].index_in_source_string.should eq 1
-        lines_of(input)[0].morphemes[100].index_in_source_string.should eq 101
-        lines_of(input)[0].morphemes[990].index_in_source_string.should eq 991
-      end
+        it "works correctly for very long input" do
+          input = " " + ("0あ1い2う3え4お5か6き7く8け9こ" * 50)
+          lines_of(input)[0].morphemes[0].location.column.should eq 1
+          lines_of(input)[0].morphemes[100].location.column.should eq 101
+          lines_of(input)[0].morphemes[990].location.column.should eq 991
+        end
 
-      it "handles empty input without problems" do
-        input = <<-EOS.chomp
-          EOS
-        lines_of(input).each do |l|
-          l.morphemes.each do |m|
-            substring_start = m.index_in_source_string
-            substring_length = m.surface.size
-            substring = l.body[substring_start, substring_length]
-            substring.should eq m.surface
+        it "handles empty input without problems" do
+          input = <<-EOS.chomp
+            EOS
+          lines_of(input).each do |l|
+            l.morphemes.each do |m|
+              substring_start = m.location.column
+              substring_length = m.surface.size
+              substring = l.body[substring_start, substring_length]
+              substring.should eq m.surface
+            end
           end
         end
       end
@@ -88,12 +91,18 @@ describe "Hyoki" do
 
     describe ".from_node" do
       it "makes a morpheme from a MeCab node, getting yomi from the block" do
-        line = lines_of("言った。いう。").first
-        nodes = Hyoki::Tokenizer.new.nodes(line.body)
+        nodes = Hyoki::Tokenizer.new.nodes("言った。いう。")
+        location =
+          Hyoki::Morpheme::Location.new(
+            source_name: nil,
+            line_index: 0,
+            line_body: "言った。いう。",
+            column: 0
+          )
         yomi_specified_in_block = [] of String
         morphemes =
           nodes.map_with_index do |n, i|
-            Hyoki::Morpheme.from_node(n, i, nodes.size - 1, line.body, line) do |lf|
+            Hyoki::Morpheme.from_node(node: n, index: i, location: location) do |lf|
               pseudo_yomi = "yomi from block (lf: #{lf})"
               yomi_specified_in_block << pseudo_yomi
               pseudo_yomi

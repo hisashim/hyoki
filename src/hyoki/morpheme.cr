@@ -1,5 +1,3 @@
-require "./document/line"
-
 module Hyoki
   struct Morpheme
     struct Feature
@@ -36,6 +34,12 @@ module Hyoki
         :pronunciation
     end
 
+    record Location,
+      source_name : String?,
+      line_index : Int32,
+      line_body : String,
+      column : Int32
+
     @surface : String
     @feature : Feature
     @length : UInt16
@@ -53,12 +57,10 @@ module Hyoki
     @wcost : Int16
     @cost : Int64
     @index : Int32
-    @max_index : Int32
-    @source_string : String
-    @line : Document::Line
+    @location : Location
     @lexical_form_yomi : String
 
-    def initialize(node, @feature, @index, @max_index, @source_string, @line, @lexical_form_yomi)
+    def initialize(node, @feature, @index, @location, @lexical_form_yomi)
       @surface = node.surface
       @length = node.length
       @rlength = node.rlength
@@ -78,7 +80,7 @@ module Hyoki
 
     getter :surface, :feature, :length, :rlength, :node_id, :rc_attr,
       :lc_attr, :posid, :char_type, :stat, :isbest, :alpha, :beta, :prob,
-      :wcost, :cost, :index, :source_string, :line, :lexical_form_yomi
+      :wcost, :cost, :index, :location, :lexical_form_yomi
 
     # Makes a morpheme from a MeCab node.
     # Yomi of lexical form is determined as follows:
@@ -86,7 +88,7 @@ module Hyoki
     #     can be used as yomi of lexical form.
     #   * otherwise (when surface differs from lexical form because of
     #     conjugation and such), we use the value returned by the block.
-    def self.from_node(node, index, max_index, source_string, line, & : String -> String) : Morpheme
+    def self.from_node(node, index, location, & : String -> String) : Morpheme
       feature = Feature.new(node.feature)
       lexical_form = feature.lexical_form
       lexical_form_yomi =
@@ -95,20 +97,7 @@ module Hyoki
         else
           yield lexical_form
         end
-      new(node, feature, index, max_index, source_string, line, lexical_form_yomi)
-    end
-
-    def index_in_source_string
-      indexes = @line.surface_indexes(@surface)
-      source_length = @source_string.size
-      # Kludge: Add 0.01 to avoid divide-by-zero error
-      index_proportions = indexes.map { |i| (i.to_f / source_length) + 0.01 }
-      morpheme_index_proportion = (@index.to_f / @max_index) + 0.01
-      index_candidates =
-        indexes.zip(index_proportions).sort_by do |_i, i_proportion|
-          (i_proportion / morpheme_index_proportion - 1.0).abs
-        end
-      index_candidates.first.first # best guess
+      new(node, feature, index, location, lexical_form_yomi)
     end
   end
 end

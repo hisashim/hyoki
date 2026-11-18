@@ -9,9 +9,9 @@ module Hyoki
             subitems =
               item.occurrences.map do |occurrence|
                 m = occurrence.morpheme
-                source_name = m.line.source_name
-                line_number = m.line.index + 1
-                character_number = m.index_in_source_string + 1
+                source_name = m.location.source_name
+                line_number = m.location.line_index + 1
+                character_number = m.location.column + 1
                 "  - " +
                   [source_name,
                    "L#{line_number}, C#{character_number}",

@@ -20,28 +20,28 @@ module Hyoki
 
       def excerpt(morpheme)
         surface = morpheme.surface
-        index = morpheme.index_in_source_string
-        line_body = morpheme.line.body
+        column = morpheme.location.column
+        line_body = morpheme.location.line_body
         context_length_before, context_length_after =
           case length = @excerpt_context_length
           in Int32               then {length, length}
           in Tuple(Int32, Int32) then length
           end
-        leftmost = index - context_length_before
+        leftmost = column - context_length_before
 
         if highlighter = @highlighter
           prefix =
             if leftmost.negative?
-              line_body[0, index]
+              line_body[0, column]
             else
               line_body[leftmost, context_length_before]
             end
           body = surface
-          suffix = line_body[(index + body.size), context_length_after]
+          suffix = line_body[(column + body.size), context_length_after]
           "#{prefix}#{highlighter.apply(body)}#{suffix}"
         else
           if leftmost.negative?
-            line_body[0, (index + surface.size + context_length_after)]
+            line_body[0, (column + surface.size + context_length_after)]
           else
             line_body[leftmost, (context_length_before + surface.size + context_length_after)]
           end
