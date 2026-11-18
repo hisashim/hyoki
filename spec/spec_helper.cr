@@ -11,10 +11,10 @@ end
 
 # returns report on variants in the input
 def variants_of(input, **options)
-  Hyoki::Document.new(input).variants(**options)
+  Hyoki::Analysis.variants([Hyoki::Document.new(input)], **options)
 end
 
 # returns report on heteronyms in the input
 def heteronyms_of(input, **options)
-  Hyoki::Document.new(input).heteronyms(**options)
+  Hyoki::Analysis.heteronyms([Hyoki::Document.new(input)], **options)
 end

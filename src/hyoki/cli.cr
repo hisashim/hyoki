@@ -203,9 +203,9 @@ module Hyoki
       report =
         case c.report_type
         in Report::Type::Variants
-          doc.variants(c.sort_order, c.exclude_ascii_only_items)
+          Analysis.variants([doc], c.sort_order, c.exclude_ascii_only_items)
         in Report::Type::Heteronyms
-          doc.heteronyms(c.sort_order, c.exclude_ascii_only_items)
+          Analysis.heteronyms([doc], c.sort_order, c.exclude_ascii_only_items)
         end
 
       formatter =
