@@ -13,7 +13,8 @@ module Hyoki
       @tokenizer = Tokenizer.new(mecab_dict_dir)
       @lines =
         source_ios.flat_map do |source_io|
-          Line.split_into_lines(source_io.gets_to_end, @tokenizer, source_io)
+          source_name = source_io.path if source_io.responds_to?(:path)
+          Line.split_into_lines(source_io.gets_to_end, @tokenizer, source_name)
         end
     end
 

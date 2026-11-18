@@ -1,5 +1,4 @@
-require "spec"
-require "../src/hyoki/document/line"
+require "./spec_helper"
 
 describe "Hyoki" do
   describe "Document" do
@@ -24,14 +23,10 @@ describe "Hyoki" do
           Hyoki::Document::Line.split_into_lines("", tokenizer).should be_empty
         end
 
-        it "keeps the name of the source" do
-          tempfile = File.tempfile("f", ".txt", &.print("F\n"))
-          file = File.open(tempfile.path)
+        it "keeps the name of the source in the locations of morphemes" do
           tokenizer = Hyoki::Tokenizer.new
-          lines = Hyoki::Document::Line.split_into_lines(file.gets_to_end, tokenizer, source_io: file)
-          file.close
-          tempfile.delete
-          lines.map(&.source_name).should eq [tempfile.path]
+          lines = Hyoki::Document::Line.split_into_lines("F\n", tokenizer, "f.txt")
+          lines.flat_map(&.morphemes).map(&.location.source_name).should eq ["f.txt"]
         end
       end
 
@@ -44,13 +39,16 @@ describe "Hyoki" do
         end
       end
 
-      describe "#morphemes" do
-        it "returns morphemes" do
-          input = <<-EOS
-            わかりません。
-            EOS
-          tokenizer = Hyoki::Tokenizer.new
-          line = Hyoki::Document::Line.new(input, 0, tokenizer)
+      describe ".parse" do
+        it "parses a string and returns a line" do
+          line =
+            Hyoki::Document::Line.parse(
+              string: "わかりません。\r\n",
+              line_index: 99,
+              tokenizer: Hyoki::Tokenizer.new,
+            )
+          {line.body, line.eol, line.index}
+            .should eq({"わかりません。", "\r\n", 99})
           line.morphemes.map(&.surface)
             .should eq ["わかり", "ませ", "ん", "。"]
         end
