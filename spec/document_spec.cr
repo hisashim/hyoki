@@ -31,11 +31,15 @@ describe "Hyoki" do
 
       it "reads a file, naming the document after its path" do
         tempfile = File.tempfile("f1", ".txt", &.print("L1\nL2"))
-        input_file = File.open(tempfile.path)
-        tokenizer = Hyoki::Tokenizer.new
-        doc = Hyoki::Document.read(io: input_file, tokenizer: tokenizer)
-        input_file.close
-        tempfile.delete
+        begin
+          tokenizer = Hyoki::Tokenizer.new
+          doc =
+            File.open(tempfile.path) do |input_file|
+              Hyoki::Document.read(io: input_file, tokenizer: tokenizer)
+            end
+        ensure
+          tempfile.delete
+        end
         doc.name.should eq tempfile.path
         doc.lines.map { |l| {l.body, l.eol} }.should eq [{"L1", "\n"}, {"L2", nil}]
       end
