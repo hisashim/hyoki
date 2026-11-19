@@ -47,8 +47,8 @@ describe "Hyoki" do
         end
       end
 
-      context "input is from non-file stream (e.g. ARGF, STDIN)" do
-        it "omits source file names" do
+      context "input is from an unnamed source" do
+        it "omits source names" do
           input = <<-EOS
             流れよわが涙、と警官は言った。
             そういうことがあるのだという。
