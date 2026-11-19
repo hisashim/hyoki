@@ -10,9 +10,10 @@ def documents_of(input : String)
   [Hyoki::Document.parse(input, tokenizer)]
 end
 
-def documents_of(input : Array)
+# returns documents of the input, given as {name, text} pairs
+def documents_of(input : Array(Tuple(String, String)))
   tokenizer = Hyoki::Tokenizer.new
-  input.map { |io| Hyoki::Document.read(io, tokenizer) }
+  input.map { |name, text| Hyoki::Document.parse(text, tokenizer, name) }
 end
 
 # returns lines of the input

@@ -29,23 +29,21 @@ describe "Hyoki" do
           EOS
       end
 
-      context "input is from multiple files" do
-        it "shows corresponding source file names" do
+      context "input is from multiple named sources" do
+        it "shows corresponding source names" do
           sources = <<-EOS.lines(chomp: false)
             流れよわが涙、と警官は言った。
             そういうことがあるのだという。
             言われてみればそのとおりだ。
             EOS
-          files = sources.map { |s| File.tempfile(&.print(s)) }
-            .map { |f| File.open(f.path) }
-          report = variants_of(files)
+          input = sources.map_with_index { |s, i| {"f#{i + 1}.txt", s} }
+          report = variants_of(input)
           Hyoki::Report::MarkdownFormatter.new.format(report).should eq <<-EOS.chomp
             * イウ: 言う (2) | いう (1)
-              - #{files[0].path}: `、と警官は言った。`
-              - #{files[1].path}: `あるのだという。`
-              - #{files[2].path}: `言われてみれば`
+              - f1.txt: `、と警官は言った。`
+              - f2.txt: `あるのだという。`
+              - f3.txt: `言われてみれば`
             EOS
-          files.each &.delete
         end
       end
 

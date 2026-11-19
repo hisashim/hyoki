@@ -92,23 +92,21 @@ describe "Hyoki" do
           EOS
       end
 
-      context "input is from multiple files" do
-        it "shows corresponding source file names" do
+      context "input is from multiple named sources" do
+        it "shows corresponding source names" do
           sources = <<-EOS.lines(chomp: false)
             流れよわが涙、と警官は言った。
             そういうことがあるのだという。
             言われてみればそのとおりだ。
             EOS
-          files = sources.map { |s| File.tempfile(&.print(s)) }
-            .map { |f| File.open(f.path) }
-          report = variants_of(files)
+          input = sources.map_with_index { |s, i| {"f#{i + 1}.txt", s} }
+          report = variants_of(input)
           Hyoki::Report::TSVFormatter.new.format(report).should eq <<-EOS.chomp
             lexical form yomi\tsource\tline\tcharacter\tlexical form\tsurface\texcerpt
-            イウ\t#{files[0].path}\t1\t12\t言う\t言っ\t、と警官は言った。
-            イウ\t#{files[1].path}\t1\t13\tいう\tいう\tあるのだという。
-            イウ\t#{files[2].path}\t1\t1\t言う\t言わ\t言われてみれば
+            イウ\tf1.txt\t1\t12\t言う\t言っ\t、と警官は言った。
+            イウ\tf2.txt\t1\t13\tいう\tいう\tあるのだという。
+            イウ\tf3.txt\t1\t1\t言う\t言わ\t言われてみれば
             EOS
-          files.each &.delete
         end
       end
 
