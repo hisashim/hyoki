@@ -1,4 +1,3 @@
-require "option_parser"
 require "./hyoki/tokenizer"
 require "./hyoki/morpheme"
 require "./hyoki/document"

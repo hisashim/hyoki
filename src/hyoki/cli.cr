@@ -1,3 +1,11 @@
+require "option_parser"
+require "./analysis"
+require "./document"
+require "./report"
+require "./report/highlighter"
+require "./tokenizer"
+require "./version"
+
 module Hyoki
   module CLI
     enum Highlight
