@@ -59,7 +59,8 @@ module Hyoki
       end
     end
 
-    def self.run
+    # Parses command line arguments and returns config and help message
+    def self.parse(args : Array(String)) : {Config, String}
       c = DEFAULT_CONFIG.dup
 
       parser = OptionParser.new do |o|
@@ -180,10 +181,19 @@ module Hyoki
 
         o.on("--version", "Show version") { c.show_version = true }
       end
-      parser.parse
+
+      parser.parse(args)
+
+      {c, parser.to_s}
+    end
+
+    # Runs CLI
+    def self.run
+      config, help_message = parse(ARGV)
+      c = config
 
       if c.show_help
-        puts parser
+        puts help_message
         exit 0
       end
 
