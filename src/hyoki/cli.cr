@@ -45,17 +45,17 @@ module Hyoki
         show_version: false
       )
 
-    def self.puts_or_print(string)
-      STDOUT.tty? ? puts(string) : print(string)
+    private def self.puts_or_print(string, output, tty)
+      tty ? output.puts(string) : output.print(string)
     end
 
-    def self.puts_or_write_to_pager(string, pager)
-      if STDOUT.tty? && pager && !pager.empty?
+    private def self.puts_or_write_to_pager(string, pager, output, error, tty)
+      if tty && pager && !pager.empty?
         cmd, *args = pager.split
         Process.run(cmd, args,
-          input: IO::Memory.new(string), output: STDOUT, error: STDERR)
+          input: IO::Memory.new(string), output: output, error: error)
       else
-        puts string
+        output.puts string
       end
     end
 
@@ -188,23 +188,28 @@ module Hyoki
     end
 
     # Runs CLI
-    def self.run
+    def self.run(
+      input : IO = STDIN,
+      output : IO = STDOUT,
+      error : IO = STDERR,
+      tty : Bool = output.tty?,
+    ) : Nil
       config, help_message = parse(ARGV)
       c = config
 
       if c.show_help
-        puts help_message
+        output.puts help_message
         exit 0
       end
 
       if c.show_version
-        puts_or_print Hyoki::VERSION
+        puts_or_print Hyoki::VERSION, output, tty
         exit 0
       end
 
       highlighter =
         case c.highlight
-        in Highlight::Auto   then STDOUT.tty? ? Report::Highlighter.new : nil
+        in Highlight::Auto   then tty ? Report::Highlighter.new : nil
         in Highlight::Always then Report::Highlighter.new
         in Highlight::Never  then nil
         end
@@ -241,7 +246,7 @@ module Hyoki
           when (s = ENV["HYOKI_PAGER"]?) && !s.empty? then s
           when (s = ENV["PAGER"]?) && !s.empty?       then s
           end
-        puts_or_write_to_pager(report_formatted, pager)
+        puts_or_write_to_pager(report_formatted, pager, output, error, tty)
       end
     end
   end
