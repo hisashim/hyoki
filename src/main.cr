@@ -1,3 +1,4 @@
 require "./hyoki"
 
-Hyoki::CLI.run
+status = Hyoki::CLI.run
+exit(status)

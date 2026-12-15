@@ -1,5 +1,12 @@
 require "./spec_helper"
 
+def run_cli(args, input str = "", env = Hash(String, String).new, tty = false)
+  input, output, error = IO::Memory.new(str), IO::Memory.new, IO::Memory.new
+  status =
+    Hyoki::CLI.run(args: args, input: input, output: output, error: error, env: env, tty: tty)
+  {output.to_s, status}
+end
+
 describe "Hyoki::CLI" do
   describe ".parse" do
     it "returns the default config if no argument is given" do
@@ -32,6 +39,37 @@ describe "Hyoki::CLI" do
       expect_raises(Exception, /Invalid report type:/) do
         Hyoki::CLI.parse(["--report-type=foo"])
       end
+    end
+  end
+
+  describe ".run" do
+    it "reads the input files, writes report, and returns exit status" do
+      tfname = File.tempname("hyoki", ".txt")
+      begin
+        File.write(tfname, "思考と試行")
+        output, status = run_cli(args: [tfname])
+        output.should eq <<-EOS
+          * シコウ: 思考 (1) | 試行 (1)
+            - #{tfname}\tL1, C1\t思考\t思考と試行
+            - #{tfname}\tL1, C4\t試行\t思考と試行
+
+          EOS
+        status.should eq 0
+      ensure
+        File.delete?(tfname)
+      end
+    end
+
+    it "reads the input from non-file IO" do
+      output, status = run_cli(args: [] of String, input: "思考と試行")
+      output.should contain "- -\tL1, C1\t思考"
+      status.should eq 0
+    end
+
+    it "shows help message" do
+      output, status = run_cli(args: ["--help"])
+      output.should contain "Usage:"
+      status.should eq 0
     end
   end
 end

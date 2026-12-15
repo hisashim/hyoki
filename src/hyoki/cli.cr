@@ -201,7 +201,7 @@ module Hyoki
       {c, parser.to_s}
     end
 
-    # Runs CLI
+    # Runs CLI and returns exit status
     def self.run(
       args : Array(String) = ARGV,
       input : IO = STDIN,
@@ -209,17 +209,17 @@ module Hyoki
       error : IO = STDERR,
       env : Hash(String, String) = ENV.to_h,
       tty : Bool = output.tty?,
-    ) : Nil
+    ) : Int32
       c, help_message = parse(args, env)
 
       if c.show_help
         output.puts help_message
-        exit 0
+        return 0
       end
 
       if c.show_version
         puts_or_print Hyoki::VERSION, output, tty
-        exit 0
+        return 0
       end
 
       highlighter =
@@ -256,6 +256,8 @@ module Hyoki
       if !report_formatted.empty?
         puts_or_write_to_pager(report_formatted, c.pager, output, error, tty)
       end
+
+      0
     end
   end
 end
