@@ -19,6 +19,15 @@ describe "Hyoki::CLI" do
       args.should eq ["--report-format=markdown", "f1.txt", "f2.txt"]
     end
 
+    it "prioritizes pager as: --pager, $HYOKI_PAGER, then $PAGER" do
+      env1 = {"PAGER" => "more"}
+      env2 = {"HYOKI_PAGER" => "less", "PAGER" => "more"}
+      Hyoki::CLI.parse([] of String, env1).first.pager.should eq "more"
+      Hyoki::CLI.parse([] of String, env2).first.pager.should eq "less"
+      Hyoki::CLI.parse(["--pager=cat"], env1).first.pager.should eq "cat"
+      Hyoki::CLI.parse(["--pager=cat"], env2).first.pager.should eq "cat"
+    end
+
     it "raises on an invalid option value" do
       expect_raises(Exception, /Invalid report type:/) do
         Hyoki::CLI.parse(["--report-type=foo"])

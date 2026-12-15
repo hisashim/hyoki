@@ -62,7 +62,10 @@ module Hyoki
     end
 
     # Parses command line arguments and returns config and help message
-    def self.parse(args : Array(String)) : {Config, String}
+    def self.parse(
+      args : Array(String),
+      env : Hash(String, String) = Hash(String, String).new,
+    ) : {Config, String}
       c = DEFAULT_CONFIG.dup
 
       parser = OptionParser.new do |o|
@@ -188,6 +191,13 @@ module Hyoki
       parser.parse(remaining_args)
       c.files = remaining_args
 
+      c.pager =
+        case
+        when (s = c.pager) && !s.empty?             then s
+        when (s = env["HYOKI_PAGER"]?) && !s.empty? then s
+        when (s = env["PAGER"]?) && !s.empty?       then s
+        end
+
       {c, parser.to_s}
     end
 
@@ -197,9 +207,10 @@ module Hyoki
       input : IO = STDIN,
       output : IO = STDOUT,
       error : IO = STDERR,
+      env : Hash(String, String) = ENV.to_h,
       tty : Bool = output.tty?,
     ) : Nil
-      c, help_message = parse(args)
+      c, help_message = parse(args, env)
 
       if c.show_help
         output.puts help_message
@@ -243,13 +254,7 @@ module Hyoki
       # FIXME: Avoid `Broken pipe (IO::Error)` when piped to a pager.
       # (See https://github.com/crystal-lang/crystal/issues/7810 .)
       if !report_formatted.empty?
-        pager =
-          case
-          when (s = c.pager) && !s.empty?             then s
-          when (s = ENV["HYOKI_PAGER"]?) && !s.empty? then s
-          when (s = ENV["PAGER"]?) && !s.empty?       then s
-          end
-        puts_or_write_to_pager(report_formatted, pager, output, error, tty)
+        puts_or_write_to_pager(report_formatted, c.pager, output, error, tty)
       end
     end
   end
