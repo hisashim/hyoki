@@ -12,6 +12,13 @@ describe "Hyoki::CLI" do
       config.report_type.should eq Hyoki::Report::Type::Heteronyms
     end
 
+    it "parses options and keeps the rest as files, with the arguments unmodified" do
+      args = ["--report-format=markdown", "f1.txt", "f2.txt"]
+      config, _help_message = Hyoki::CLI.parse(args)
+      config.files.should eq ["f1.txt", "f2.txt"]
+      args.should eq ["--report-format=markdown", "f1.txt", "f2.txt"]
+    end
+
     it "raises on an invalid option value" do
       expect_raises(Exception, /Invalid report type:/) do
         Hyoki::CLI.parse(["--report-type=foo"])

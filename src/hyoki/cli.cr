@@ -15,6 +15,7 @@ module Hyoki
     end
 
     record Config,
+      files : Array(String),
       report_type : Report::Type,
       report_format : Report::Format,
       highlight : Highlight,
@@ -25,12 +26,13 @@ module Hyoki
       mecab_dict_dir : String?,
       show_help : Bool,
       show_version : Bool do
-      setter :report_type, :report_format, :highlight, :excerpt_context_length,
+      setter :files, :report_type, :report_format, :highlight, :excerpt_context_length,
         :sort_order, :exclude_ascii_only_items, :pager, :mecab_dict_dir, :show_help, :show_version
     end
 
     DEFAULT_CONFIG =
       Config.new(
+        files: Array(String).new,
         report_type: Report::Type::Variants,
         report_format: Report::Format::Text,
         highlight: Highlight::Auto,
@@ -182,20 +184,22 @@ module Hyoki
         o.on("--version", "Show version") { c.show_version = true }
       end
 
-      parser.parse(args)
+      remaining_args = args.dup
+      parser.parse(remaining_args)
+      c.files = remaining_args
 
       {c, parser.to_s}
     end
 
     # Runs CLI
     def self.run(
+      args : Array(String) = ARGV,
       input : IO = STDIN,
       output : IO = STDOUT,
       error : IO = STDERR,
       tty : Bool = output.tty?,
     ) : Nil
-      config, help_message = parse(ARGV)
-      c = config
+      c, help_message = parse(args)
 
       if c.show_help
         output.puts help_message
@@ -214,15 +218,14 @@ module Hyoki
         in Highlight::Never  then nil
         end
 
-      sources =
-        if ARGV.empty?
-          [ARGF]
-        else
-          ARGV.map { |a| File.open(a) }
-        end
-
       tokenizer = Tokenizer.new(mecab_dict_dir: c.mecab_dict_dir)
-      documents = sources.map { |io| Document.read(io, tokenizer) }
+      documents =
+        if c.files.empty?
+          # Input stream is named "-" after ARGF#path for now.
+          [Document.parse(input.gets_to_end, tokenizer, "-")]
+        else
+          c.files.map { |path| File.open(path) { |f| Document.read(f, tokenizer) } }
+        end
 
       report =
         case c.report_type
