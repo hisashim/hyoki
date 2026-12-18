@@ -59,6 +59,78 @@ describe "Hyoki::CLI" do
       status.should eq 0
     end
 
+    it "finds variants across multiple files" do
+      fnames = ["variants_1.txt", "variants_2.txt"].map { |f| cli_fixture(f) }
+      run_cli(args: fnames).first.should eq <<-EOS
+        * シコウ: 志向 (1) | 指向 (1)
+          - #{fnames[0]}\tL1, C1\t志向\t志向する。
+          - #{fnames[1]}\tL1, C1\t指向\t指向する。
+
+        EOS
+    end
+
+    it "passes options to analysis and formatter" do
+      options = ["--report-type=heteronyms", "--report-format=tsv"]
+      fname = cli_fixture("heteronyms.txt")
+      run_cli(args: options + [fname]).first.should eq <<-EOS
+        surface\tsource\tline\tcharacter\tyomi\tsurface\texcerpt
+        方\t#{fname}\t1\t4\tカタ\t方\t区切り方がわかりま
+        方\t#{fname}\t2\t3\tホウ\t方\tその方がいいでし
+
+        EOS
+    end
+
+    it "excludes ASCII-only items by default" do
+      fname = cli_fixture("ascii_only.txt")
+      run_cli(args: [fname]).first.should be_empty
+      run_cli(args: ["--exclude-ascii-only-items=false", fname]).first
+        .should contain "* unix: UNIX (1) | Unix (1)"
+    end
+
+    it "writes nothing and returns 0 if nothing is found" do
+      output, status = run_cli(args: [cli_fixture("no_variants.txt")])
+      output.should be_empty
+      status.should eq 0
+    end
+
+    context "with --highlight=auto (default)" do
+      args = [cli_fixture("variants.txt")]
+      it "highlights excerpts only if the output is a tty" do
+        run_cli(args: args, tty: true).first.should contain "\e[1;4;7m思考\e[22;24;27m"
+        run_cli(args: args, tty: false).first.should_not contain "\e["
+      end
+    end
+
+    context "with --highlight=always" do
+      args = ["--highlight=always", cli_fixture("variants.txt")]
+      it "always highlights excerpts" do
+        run_cli(args: args, tty: false).first.should contain "\e[1;4;7m思考\e[22;24;27m"
+      end
+    end
+
+    # These specs require sed(1) in the test environment.
+    context "with a pager" do
+      args = ["--highlight=never", cli_fixture("variants.txt")]
+      env = {"PAGER" => "sed s/^/>>/"}
+
+      it "pipes the report to the pager if the output is a tty" do
+        output, _status = run_cli(args: args, env: env, tty: true)
+        output.should start_with ">>* シコウ"
+        output.lines.all?(&.starts_with?(">>")).should be_true
+      end
+
+      it "writes the report directly if the output is not a tty" do
+        run_cli(args: args, env: env, tty: false).first.should start_with "* シコウ"
+      end
+    end
+
+    context "without a pager" do
+      it "writes the report directly" do
+        args = ["--highlight=never", cli_fixture("variants.txt")]
+        run_cli(args: args, tty: true).first.should start_with "* シコウ"
+      end
+    end
+
     it "reads the input from non-file IO" do
       output, status = run_cli(args: [] of String, input: "思考と試行")
       output.should contain "- -\tL1, C1\t思考"
@@ -69,6 +141,11 @@ describe "Hyoki::CLI" do
       output, status = run_cli(args: ["--help"])
       output.should contain "Usage:"
       status.should eq 0
+    end
+
+    it "shows version, with a newline only for a tty" do
+      run_cli(args: ["--version"], tty: true).should eq({"#{Hyoki::VERSION}\n", 0})
+      run_cli(args: ["--version"], tty: false).should eq({Hyoki::VERSION, 0})
     end
   end
 end
