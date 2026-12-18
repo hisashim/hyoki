@@ -6,6 +6,7 @@ MD2HTML = md2html --full-html
 DESTDIR =
 PREFIX = /usr/local
 SOURCE_DATE_EPOCH := $(shell (git show --quiet --format=%ct HEAD || stat --format "%Y" Makefile) 2> /dev/null)
+SRCS := $(shell find src -name '*.cr')
 DOC = doc/man/hyoki.1 doc/README.md doc/README_ja.md doc/README.html doc/README_ja.html
 
 all: check build doc
@@ -43,7 +44,7 @@ doc: $(DOC)
 
 build: bin/hyoki
 
-bin/hyoki: src/main.cr src/hyoki.cr
+bin/hyoki: $(SRCS) shard.yml shard.lock
 	shards build $(BUILD_OPTS)
 
 install: bin/hyoki $(DOC)
