@@ -1,5 +1,9 @@
 require "./spec_helper"
 
+def cli_fixture(name)
+  File.join(__DIR__, "fixtures", "cli", name)
+end
+
 def run_cli(args, input str = "", env = Hash(String, String).new, tty = false)
   input, output, error = IO::Memory.new(str), IO::Memory.new, IO::Memory.new
   status =
@@ -44,20 +48,15 @@ describe "Hyoki::CLI" do
 
   describe ".run" do
     it "reads the input files, writes report, and returns exit status" do
-      tfname = File.tempname("hyoki", ".txt")
-      begin
-        File.write(tfname, "思考と試行")
-        output, status = run_cli(args: [tfname])
-        output.should eq <<-EOS
-          * シコウ: 思考 (1) | 試行 (1)
-            - #{tfname}\tL1, C1\t思考\t思考と試行
-            - #{tfname}\tL1, C4\t試行\t思考と試行
+      fname = cli_fixture("variants.txt")
+      output, status = run_cli(args: [fname])
+      output.should eq <<-EOS
+        * シコウ: 思考 (1) | 試行 (1)
+          - #{fname}\tL1, C1\t思考\t思考と試行
+          - #{fname}\tL1, C4\t試行\t思考と試行
 
-          EOS
-        status.should eq 0
-      ensure
-        File.delete?(tfname)
-      end
+        EOS
+      status.should eq 0
     end
 
     it "reads the input from non-file IO" do
