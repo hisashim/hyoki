@@ -18,7 +18,8 @@ module Hyoki
     end
 
     # Reads the IO and parses the content into a Document, named after the
-    # path of the IO if it has one (e.g. a file path, or "-" for STDIN).
+    # path of the IO if it has one (a file path), or unnamed if it has none
+    # (STDIN, etc.).
     def self.read(io : IO, tokenizer : Tokenizer) : Document
       name = io.path if io.responds_to?(:path)
       parse(text: io.gets_to_end, tokenizer: tokenizer, name: name)

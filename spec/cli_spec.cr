@@ -131,9 +131,14 @@ describe "Hyoki::CLI" do
       end
     end
 
-    it "reads the input from non-file IO" do
+    it "reads the input without a source name if no file is given" do
       output, status = run_cli(args: [] of String, input: "思考と試行")
-      output.should contain "- -\tL1, C1\t思考"
+      output.should eq <<-EOS
+        * シコウ: 思考 (1) | 試行 (1)
+          - L1, C1\t思考\t思考と試行
+          - L1, C4\t試行\t思考と試行
+
+        EOS
       status.should eq 0
     end
 

@@ -232,8 +232,8 @@ module Hyoki
       tokenizer = Tokenizer.new(mecab_dict_dir: c.mecab_dict_dir)
       documents =
         if c.files.empty?
-          # Input stream is named "-" after ARGF#path for now.
-          [Document.parse(input.gets_to_end, tokenizer, "-")]
+          # Input stream is unnamed, as STDIN has no path.
+          [Document.read(input, tokenizer)]
         else
           c.files.map { |path| File.open(path) { |f| Document.read(f, tokenizer) } }
         end
