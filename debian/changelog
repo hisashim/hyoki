@@ -1,3 +1,9 @@
+hyoki (0.6.0-0+hisashim1) unstable; urgency=low
+
+  * Update with 0.6.0.
+
+ -- Hisashi Morita <hisashim@icloud.com>  Sat, 19 Dec 2026 10:10:57 +0900
+
 hyoki (0.5.1-0+hisashim1) unstable; urgency=low
 
   * Update with 0.5.1.
