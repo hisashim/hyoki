@@ -15,7 +15,10 @@ debianpackage: debianversioncheck
 	--git-ignore-branch \
 	$(GBP_EXTRA_OPTS)
 
-debianversioncheck: src/main.cr debian/changelog
+shardscheck:
+	shards check || shards install
+
+debianversioncheck: src/main.cr debian/changelog | shardscheck
 	@echo "Comparing version strings in: $^"
 	[ "$(shell crystal src/main.cr --version)" = "$(shell dpkg-parsechangelog --show-field=Version | cut --delimiter '-' --fields=1)" ]
 
@@ -23,4 +26,4 @@ debianpackageclean:
 	dh_clean
 	rm -f ../hyoki*
 
-.PHONY: debianpackage debianversioncheck debianpackageclean
+.PHONY: debianpackage shardscheck debianversioncheck debianpackageclean
